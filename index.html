@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Capture Card • Dropbox 30 phút</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Capture Card • Dropbox 30 phút • v6</title>
 
 
 
@@ -14,7 +14,7 @@
 
 
 
-<div class="panel"><h2>2. Ghi hình</h2><label for="camera">Nguồn video</label><select id="camera"><option value="">Camera mặc định</option></select><div class="grid"><button id="refresh">↻ Tìm thiết bị</button><button id="previewBtn" class="primary">▶ Mở camera</button></div><div class="screen"><video id="preview" autoplay muted playsinline></video></div><div class="panel" style="background:#101c30">
+<div class="panel"><h2>2. Ghi hình</h2><label for="aiAudioDevice">Nguồn âm thanh (chọn HDMI, không chọn microphone)</label><select id="aiAudioDevice"><option value="">Mặc định</option></select><label for="camera">Nguồn video</label><select id="camera"><option value="">Camera mặc định</option></select><div class="grid"><button id="refresh">↻ Tìm thiết bị</button><button id="previewBtn" class="primary">▶ Mở camera</button></div><div class="screen"><video id="preview" autoplay muted playsinline></video></div><div class="panel" style="background:#101c30">
 
 <h2>🖼️ Nhận diện màn hình No Signal</h2>
 
@@ -36,7 +36,9 @@
 
 
 
-<p class="small warn">⚠️ Không khóa màn hình, chuyển ứng dụng hay đóng trang trong khi ghi/upload. Trình duyệt Android có thể dừng camera hoặc tiến trình nền. Chỉ hoạt động với capture card được trình duyệt nhận như camera UVC. Bản ghi 30 phút được giữ trong bộ nhớ trình duyệt trước khi upload nên cần đủ RAM, đặc biệt ở độ phân giải/bitrate cao. Không phải hệ thống ghi dự phòng chuyên dụng.</p></main>
+<div class="panel"><h2>4. Apple Vision + GPT Vision – phụ đề tiếng Việt</h2><p class="small">Ảnh crop có lời thoại hợp lệ được gửi tới OpenAI để đọc lại; bản dịch lấy từ database offline. Không gửi audio. Giọng đọc không đi vào video ghi hình.</p><label>Apple Vision server</label><input id="vServer" value="http://127.0.0.1:8765"><button id="vHealth" type="button">Kiểm tra OCR server</button><label>Độ tin cậy OCR tối thiểu (%)</label><input id="vConfidence" type="number" min="0" max="100" value="50"><label>Vùng phụ đề (% màn hình)</label><div class="grid"><div>Trái <input id="vx" type="number" min="0" max="95" value="10"></div><div>Trên <input id="vy" type="number" min="0" max="95" value="72"></div><div>Rộng <input id="vw" type="number" min="5" max="100" value="80"></div><div>Cao <input id="vh" type="number" min="5" max="100" value="23"></div></div><canvas id="vCrop" style="width:100%;background:black"></canvas>
+
+<label>Giọng tiếng Việt</label><select id="vVoice"></select><label>Tốc độ đọc</label><input id="vRate" type="range" min="0.8" max="2.0" step="0.1" value="1.1"><label>Âm lượng</label><input id="vVol" type="range" min="0" max="1" step="0.1" value="1"><div class="grid"><button id="vOnce">Gửi thử 1 lần ngay</button><button id="vTest">Thử giọng đọc</button><button id="vReset">Reset TTS</button></div><div class="grid"><button id="vStart" class="primary">Bật OCR + dịch</button><button id="vStop" disabled>Tắt OCR</button></div><p id="vStatus">Chưa bật.</p><p id="vStats"></p><p id="vQueue" class="small muted"></p><p id="vLive" class="small muted"></p><p id="vEnglish"></p><p id="vVietnamese"></p></div><p class="small warn">⚠️ Không khóa màn hình, chuyển ứng dụng hay đóng trang trong khi ghi/upload. Trình duyệt Android có thể dừng camera hoặc tiến trình nền. Chỉ hoạt động với capture card được trình duyệt nhận như camera UVC. Bản ghi 30 phút được giữ trong bộ nhớ trình duyệt trước khi upload nên cần đủ RAM, đặc biệt ở độ phân giải/bitrate cao. Không phải hệ thống ghi dự phòng chuyên dụng.</p></main>
 
 
 
@@ -429,7 +431,7 @@ async function processQueue(){
 
 
 
-function showDevices(devices){const prev=$('camera').value;$('camera').replaceChildren(new Option('Camera mặc định',''));for(const [i,d] of devices.filter(x=>x.kind==='videoinput').entries())$('camera').add(new Option(d.label||'Camera '+(i+1),d.deviceId));if([...$('camera').options].some(x=>x.value===prev))$('camera').value=prev}
+function showDevices(devices){const ad=$("aiAudioDevice"), old=ad.value;ad.replaceChildren(new Option("Mặc định",""));for(const [i,d] of devices.filter(x=>x.kind==="audioinput").entries())ad.add(new Option(d.label||"Audio "+(i+1),d.deviceId));if([...ad.options].some(x=>x.value===old))ad.value=old;const prev=$('camera').value;$('camera').replaceChildren(new Option('Camera mặc định',''));for(const [i,d] of devices.filter(x=>x.kind==='videoinput').entries())$('camera').add(new Option(d.label||'Camera '+(i+1),d.deviceId));if([...$('camera').options].some(x=>x.value===prev))$('camera').value=prev}
 
 
 
@@ -437,33 +439,27 @@ async function refresh(){try{showDevices(await navigator.mediaDevices.enumerateD
 
 
 
-async function openCamera(){try{if(active)return;if(!navigator.mediaDevices?.getUserMedia)throw Error('Trang phải mở bằng HTTPS và trình duyệt hỗ trợ camera.');stream?.getTracks().forEach(t=>t.stop());const selected=$('camera').value;stream=await navigator.mediaDevices.getUserMedia({audio: {
-
-        echoCancellation: false,
-
-        noiseSuppression: false,
-
-        autoGainControl: false
-
-    },video: {
-
-    ...(selected ? {deviceId:{exact:selected}} : {}),
-
-    width: {exact:1280},
-
-    height: {exact:720},
-
-    frameRate: {exact:60}
-
-}});$('preview').srcObject=stream;await $('preview').play();$('recordBtn').disabled=false;$('captureNoSignal').disabled=false;await refresh();updateMonitor();status('Camera đã sẵn sàng. Hãy chụp frame No Signal để bật chế độ tự động.');stream.getVideoTracks()[0]?.addEventListener('ended',()=>{clearInterval(monitoringTimer);if(active)stop();status('Capture card bị ngắt kết nối.')})}catch(e){status('Lỗi mở camera: '+err(e))}}
+async function openCamera(){try{if(active)return;if(!navigator.mediaDevices?.getUserMedia)throw Error('Trang phải mở bằng HTTPS và trình duyệt hỗ trợ camera.');stream?.getTracks().forEach(t=>t.stop());
+const selected=$('camera').value,aud=$('aiAudioDevice').value;
+const audio={...(aud?{deviceId:{exact:aud}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+const dev=selected?{deviceId:{exact:selected}}:{};
+// Thử lần lượt: đúng 720p60 → gần đúng → bất kỳ (nhiều capture card không hỗ trợ exact).
+const tries=[{...dev,width:{exact:1280},height:{exact:720},frameRate:{exact:60}},{...dev,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},{...dev}];
+let lastErr=null;stream=null;
+for(const video of tries){try{stream=await navigator.mediaDevices.getUserMedia({audio,video});break}catch(e){lastErr=e;if(e.name!=='OverconstrainedError'&&e.name!=='ConstraintNotSatisfiedError')throw e}}
+if(!stream)throw lastErr||Error('Không mở được camera.');
+$('preview').srcObject=stream;await $('preview').play();$('recordBtn').disabled=false;$('captureNoSignal').disabled=false;await refresh();updateMonitor();lockScreen();
+const st=stream.getVideoTracks()[0]?.getSettings?.()||{};
+status(`Camera đã sẵn sàng (${st.width||'?'}×${st.height||'?'} @ ${Math.round(st.frameRate||0)}fps${stream.getAudioTracks().length?'':', KHÔNG có audio'}). Hãy chụp frame No Signal để bật chế độ tự động.`);
+stream.getVideoTracks()[0]?.addEventListener('ended',()=>{clearInterval(monitoringTimer);if(active)stop();status('Capture card bị ngắt kết nối.')})}catch(e){status('Lỗi mở camera: '+err(e))}}
 
 
 
-function mime(){return ['video/mp4;codecs=hvc1.1.6.L93.B0'].find(x=>MediaRecorder.isTypeSupported(x))||''}
+function mime(){return ['video/mp4;codecs=hvc1.1.6.L93.B0','video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||''}
 
 
 
-function controls(){ $('recordBtn').disabled=active||!stream;$('stopBtn').disabled=!active;$('previewBtn').disabled=active;$('refresh').disabled=active;$('camera').disabled=active;$('captureNoSignal').disabled=!stream?.active }
+function controls(){ $('recordBtn').disabled=active||!stream;$('stopBtn').disabled=!active;$('previewBtn').disabled=active;$('refresh').disabled=active;$('camera').disabled=active;$('aiAudioDevice').disabled=active;$('captureNoSignal').disabled=!stream?.active }
 
 
 
@@ -688,6 +684,10 @@ $('compareMode').onchange=()=>{$('toleranceOptions').hidden=$('compareMode').val
 
 
 
+let wakeLock=null;
+async function lockScreen(){try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stream?.active)lockScreen()});
+window.addEventListener('beforeunload',e=>{if(active||busy||queue.length||[...document.querySelectorAll('#files li')].some(li=>li.querySelector('button:not([hidden])')&&/chưa kiểm tra|thất bại/.test(li.textContent))){e.preventDefault();e.returnValue=''}});
 $('connect').onclick=connect;$('disconnect').onclick=()=>{token=null;refreshToken=null;expiry=0;sessionStorage.removeItem('db_auth');dbStatus('Đã ngắt kết nối Dropbox.');};$('refresh').onclick=refresh;$('previewBtn').onclick=openCamera;$('recordBtn').onclick=start;$('stopBtn').onclick=stop;
 
 
@@ -696,4 +696,139 @@ $('connect').onclick=connect;$('disconnect').onclick=()=>{token=null;refreshToke
 
 
 
+
+// Independent subtitle vision with local text-feature detection & offline lookup; never touches recorder or audio tracks.
+(()=>{
+const crop=$('vCrop'), c=crop.getContext('2d',{willReadFrequently:true});
+let lastDialogueId=null, ocrCount=0;
+const cache=new Map();
+function serverURL(path){return $('vServer').value.trim().replace(/\/+$/,'')+path;}
+$('vHealth').onclick=async()=>{try{const r=await fetch(serverURL('/health'),{signal:AbortSignal.timeout(5000)});const j=await r.json();if(!r.ok||!j.ok)throw Error('Server không sẵn sàng');stat('OCR OK: '+j.engine+' / '+j.lang);}catch(e){stat('Không kết nối OCR: '+e.message);}};
+let previousPixels=[], previousCropKey='', previousVideoTime=null, previousStream=null;
+const rawCanvas=document.createElement('canvas'), rawContext=rawCanvas.getContext('2d',{willReadFrequently:true});
+let currentFrame=null;
+function captureCrop(){
+  const v=$('preview');
+  if(!v.videoWidth||!v.videoHeight||!stream?.active){previousPixels=[];currentFrame=null;previousVideoTime=null;return false;}
+  const x=clamp(+$('vx').value,0,95)/100,y=clamp(+$('vy').value,0,95)/100,w=Math.min(1-x,clamp(+$('vw').value,5,100)/100),h=Math.min(1-y,clamp(+$('vh').value,5,100)/100);
+  const cw=Math.max(1,Math.round(v.videoWidth*w)),ch=Math.max(1,Math.round(v.videoHeight*h));
+  const key=[v.videoWidth,v.videoHeight,x,y,w,h].join(',');
+  if(key!==previousCropKey||stream!==previousStream){previousPixels=[];currentFrame=null;previousVideoTime=null;previousCropKey=key;previousStream=stream;}
+  if(currentFrame&&v.currentTime===previousVideoTime)return true;
+  if(rawCanvas.width!==cw||rawCanvas.height!==ch){rawCanvas.width=cw;rawCanvas.height=ch;previousPixels=[];currentFrame=null;}
+  rawContext.drawImage(v,x*v.videoWidth,y*v.videoHeight,w*v.videoWidth,h*v.videoHeight,0,0,cw,ch);
+  if(currentFrame){previousPixels.push(currentFrame.data);if(previousPixels.length>5)previousPixels.shift();}
+  currentFrame=rawContext.getImageData(0,0,cw,ch);
+  previousVideoTime=v.currentTime;
+  return true;
+}
+function drawCrop(){
+  if(!captureCrop())return false;
+  const {width:cw,height:ch,data:original}=currentFrame;
+  if(crop.width!==cw||crop.height!==ch){crop.width=cw;crop.height=ch;}
+  const frame=new ImageData(new Uint8ClampedArray(original),cw,ch),pixels=frame.data;
+  if(previousPixels.length){
+    for(let i=0;i<pixels.length;i+=4){
+      const r=original[i],g=original[i+1],b=original[i+2];
+      if(Math.min(r,g,b)>=150 && Math.max(r,g,b)-Math.min(r,g,b)<=55)continue;
+      let matched=false;
+      for(const prev of previousPixels){
+        if(Math.abs(r-prev[i])<=2&&Math.abs(g-prev[i+1])<=2&&Math.abs(b-prev[i+2])<=2){matched=true;break;}
+      }
+      if(!matched)pixels[i]=pixels[i+1]=pixels[i+2]=0;
+    }
+  }
+  c.putImageData(frame,0,0);
+  return true;
+}
+setInterval(captureCrop,33);
+
+
+let running=false,busy=false,epoch=0,controller,requests=0,tokens=0,lastRawEn='',backoff=0,recentHistory=[],sendTimes=[],lastSent=0,speechQueue=[],speaking=false,speechToken=0;
+const MIN_GAP=250; // ms giữa 2 request
+const stat=t=>$('vStatus').textContent=t;const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+
+
+function voices(){const sel=$('vVoice'),old=sel.value;sel.replaceChildren(new Option('Tự chọn tiếng Việt',''));for(const v of speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('vi')))sel.add(new Option(v.name,v.voiceURI));sel.value=old;}
+if('speechSynthesis' in window){voices();speechSynthesis.addEventListener('voiceschanged',voices);}
+function updateQ(){$('vQueue').textContent=speechQueue.length||speaking?`Hàng chờ đọc: ${speechQueue.length} câu đang chờ${speaking?' (đang đọc 1 câu)':''}`:''}
+// Hàng chờ: câu sau chỉ được đọc khi câu trước đã đọc xong (không cắt ngang).
+let activeSpeech=null, speechDelay=0;
+function speak(text){if(!('speechSynthesis' in window)||!text)return;speechQueue.push({text,retries:0});updateQ();nextSpeech();}
+function resetSpeech(retry=true){
+  clearTimeout(speechDelay);const a=activeSpeech;activeSpeech=null;speaking=false;
+  if(a){clearInterval(a.watch);if(retry)speechQueue.unshift(a.item);}
+  if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.resume();}
+  updateQ();speechDelay=setTimeout(()=>{speechDelay=0;nextSpeech()},350);
+}
+function nextSpeech(){
+  if(speaking||speechDelay||!speechQueue.length)return;
+  const item=speechQueue.shift(),u=new SpeechSynthesisUtterance(item.text),a={item,u,start:0,created:Date.now(),idle:0};
+  activeSpeech=a;speaking=true;updateQ();u.lang='vi-VN';
+  const vs=speechSynthesis.getVoices(),v=vs.find(v=>v.voiceURI===$('vVoice').value)||vs.find(v=>v.lang.toLowerCase().startsWith('vi'));
+  if(v)u.voice=v;u.rate=+$('vRate').value;u.volume=+$('vVol').value;
+  const fail=()=>{if(activeSpeech!==a)return;item.retries++;const retry=!a.start&&item.retries<=2;resetSpeech(retry);if(!retry)stat('TTS lỗi — bỏ qua để tránh đọc lại: '+item.text);};
+  u.onstart=()=>{a.start=Date.now()};u.onend=()=>{if(activeSpeech!==a)return;clearInterval(a.watch);activeSpeech=null;speaking=false;updateQ();nextSpeech()};u.onerror=fail;
+  a.watch=setInterval(()=>{if(activeSpeech!==a)return;const now=Date.now();if(speechSynthesis.paused)speechSynthesis.resume();if(a.start&&!speechSynthesis.speaking){a.idle++;}else a.idle=0;if((!a.start&&now-a.created>5000)||a.idle>=3||now-a.created>Math.max(12000,item.text.length*220/u.rate+8000))fail();},1000);
+  try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){fail()}
+}
+$('vTest').onclick=()=>speak('Xin chào. Đây là giọng thuyết minh tiếng Việt.');
+$('vReset').onclick=()=>resetSpeech(!activeSpeech?.start);
+function stop(){running=false;epoch++;sessionId=(Date.now().toString(36)+Math.random().toString(36).slice(2));pendingCount=0;controller?.abort();ocrHistory=[];lastDialogueId=null;speechQueue=[];resetSpeech(false);clearTimeout(speechDelay);speechDelay=0;$('vStart').disabled=false;$('vStop').disabled=true;stat('Đã tắt OCR.');}
+$('vStop').onclick=stop;
+$('vStart').onclick=()=>{if(running)return;if(!stream?.active)return stat('Mở capture card trước.');running=true;epoch++;sessionId=(Date.now().toString(36)+Math.random().toString(36).slice(2));backoff=0;lastRawEn='';recentHistory=[];ocrHistory=[];lastDialogueId=null;$('vStart').disabled=true;$('vStop').disabled=false;speak('Đã bật thuyết minh.');stat('Đang nhận diện bằng Apple Vision…');};
+
+function normText(s){
+  return String(s||'').toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').replace(/\s+/g,' ').trim();
+}
+
+// Compare raw OCR only; preserve apostrophes for negation detection.
+function rawWords(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu)||[];}
+function splitSubtitle(s){const m=String(s).match(/^([^:\n]{1,60}):\s*(.*)$/s);return m?[rawWords(m[1]).join(' '),m[2]]:['',s];}
+
+function dialogueForSpeech(vi, english){
+  const [speaker]=splitSubtitle(english);
+  if(!speaker)return vi;
+  const m=String(vi).match(/^([^:\n]{1,60})[:：]\s*([\s\S]*)$/);
+  if(m && rawWords(m[1]).join(' ')===speaker)return m[2].trim();
+  return vi;
+}
+
+let ocrHistory=[], offlineHits=0, sessionId=(Date.now().toString(36)+Math.random().toString(36).slice(2)), aiCount=0, pendingCount=0, avgMs=0;
+function stats(){ $('vStats').textContent='OCR: '+ocrCount+' | AI: '+aiCount+' | Offline: '+offlineHits+' | AI chờ: '+pendingCount+' | GPT TB: '+(avgMs?(avgMs/1000).toFixed(2)+'s':'—'); }
+function accept(o){
+ aiCount=o.ai||0;pendingCount=o.pending||0;avgMs=o.avg_ms||0;
+ for(const l of (o.source==='gpt_lookup'?o.lines||[]:[])){const en=String(l.text||''),vi=String(l.translation||'').trim();if(!en.trim()||!vi||ocrHistory.includes(en))continue;ocrHistory.push(en);if(ocrHistory.length>5)ocrHistory.shift();lastDialogueId=l.id;$('vEnglish').textContent='EN: '+en;$('vVietnamese').textContent='VI: '+vi;offlineHits++;speak(dialogueForSpeech(vi,en));stat('Đã tìm thấy bản Việt hóa offline.');}
+ if(o.errors?.length)stat('Lỗi GPT: '+o.errors.join('; '));stats();
+}
+async function tick(force=false){
+  if((!running&&!force)||busy||document.hidden||(!force&&Date.now()-lastSent<MIN_GAP)||!drawCrop())return;
+  const id=epoch;busy=true;lastSent=Date.now();controller=new AbortController();const ctl=controller, timeout=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const encode=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Không tạo được ảnh')),'image/jpeg',0.85));
+    const [original,filtered]=await Promise.all([encode(rawCanvas),encode(crop)]);
+    const header=new Uint8Array(4);new DataView(header.buffer).setUint32(0,original.size);
+    const blob=new Blob([header,original,filtered],{type:'application/octet-stream'});
+    const conf=clamp(+$('vConfidence').value,0,100)/100;
+    const params=new URLSearchParams({session:sessionId,confidence:String(conf)});
+    if(lastDialogueId!==null)params.set('last_id',String(lastDialogueId));
+    const r=await fetch(serverURL('/ocr?'+params),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:blob,signal:ctl.signal});
+    const o=await r.json();if(!r.ok)throw Error(o.error||'OCR HTTP '+r.status);if(id!==epoch)return;ocrCount++;
+    accept(o);
+    stats();
+  }catch(e){if(id===epoch)stat('Lỗi OCR: '+e.message)}finally{clearTimeout(timeout);busy=false;stats()}
+}
+setInterval(()=>tick(),125);
+setInterval(async()=>{if(running||busy||!pendingCount)return;const id=epoch;busy=true;try{const r=await fetch(serverURL('/results?session='+encodeURIComponent(sessionId)),{signal:AbortSignal.timeout(5000)});const o=await r.json();if(id===epoch&&r.ok)accept(o);}catch(e){if(id===epoch)stat('Lỗi lấy kết quả: '+e.message);}finally{busy=false;}},250);
+$('vOnce').onclick=()=>{if(!stream?.active)return stat('Mở capture card trước.');tick(true)};
+
+// Nhớ cài đặt (trừ API key) trong trình duyệt.
+const SAVED=['vServer','vConfidence','vx','vy','vw','vh','vVoice','vRate','vVol'];
+try{
+  const sv=JSON.parse(localStorage.getItem('vision_cfg')||'{}');
+  for(const k of SAVED)if(sv[k]!==undefined&&$(k))$(k).value=sv[k];
+}catch(e){}
+for(const k of SAVED)$(k).addEventListener('change',()=>{try{const o={};for(const x of SAVED)o[x]=$(x).value;localStorage.setItem('vision_cfg',JSON.stringify(o))}catch(e){}});
+})();
 </script></body></html>
