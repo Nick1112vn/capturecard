@@ -18,7 +18,7 @@
 <div class="displayTop"><strong>WebGPU · Frame Gen 1080p60</strong><span id="fgStatus">Chờ tín hiệu</span></div>
 <p class="small" id="fgInfo">Chọn thiết bị HDMI rồi mở camera. Giữ tab này hiển thị khi chơi và ghi.</p>
 <div class="screen"><canvas id="fgOut" width="1920" height="1080" style="width:100%;height:100%;min-width:0;min-height:0;object-fit:contain"></canvas><video style="position:absolute;width:1px;height:1px;opacity:0" id="preview" autoplay muted playsinline></video></div>
-<div class="displayTop"><span class="small">Xem và ghi chung hình · 32 Mbps</span><button id="fgFull" type="button">⛶ Toàn màn hình</button></div>
+<div class="displayTop"><span class="small">Xem và ghi chung hình · 32 Mbps</span><audio id="monitorAudio"></audio><button id="monitorBtn" type="button" disabled>Bật tiếng xem</button><button id="fgFull" type="button">⛶ Toàn màn hình</button></div>
 <p class="small" id="fgPerf"></p>
 <details class="small"><summary>Cách đọc chỉ số</summary>
 <p>Mục tiêu là 60 lượt vẽ mỗi giây. Khi có hình mới, ứng dụng ưu tiên hiển thị ngay. Khi hình lặp, GPU dự đoán chuyển động từ hai hình gốc gần nhất. Vùng khó đoán có thể giữ nguyên. Khi chuyển cảnh hoặc mất nhịp, ứng dụng bỏ dự đoán để ưu tiên hình gốc.</p>
@@ -863,7 +863,7 @@ async function setupFrames(){
    $('recordBtn').disabled=true;
  }
  closeFrames=()=>{
-   if(closed)return;closed=true;cancelAnimationFrame(handle);
+   if(closed)return;closed=true;stopMonitor();cancelAnimationFrame(handle);
    reader?.cancel().catch(()=>{});pending?.frame.close();pending=null;
    track?.stop();if(cachedGPU?.gpu===gpu){cachedGPU.fail=null;cachedGPU.prev=prev}processedStream=null;
    signal.textContent='Đã dừng';info.textContent='';live.textContent='';
@@ -945,6 +945,21 @@ async function setupFrames(){
  }
  handle=requestAnimationFrame(tick);
 }
+const monitorAudio=$('monitorAudio'),monitorBtn=$('monitorBtn');
+function stopMonitor(){
+ monitorAudio.pause();monitorAudio.srcObject=null;
+ monitorBtn.disabled=true;monitorBtn.textContent='Bật tiếng xem';
+}
+async function listenLive(){
+ const source=monitorAudio.srcObject;
+ if(!source)return;
+ try{await monitorAudio.play();if(source===monitorAudio.srcObject)monitorBtn.textContent='Tắt tiếng xem'}
+ catch(e){if(source===monitorAudio.srcObject)monitorBtn.textContent='Bấm để bật tiếng xem'}
+}
+monitorBtn.onclick=()=>{
+ if(monitorAudio.paused)return listenLive();
+ monitorAudio.pause();monitorBtn.textContent='Bật tiếng xem';
+};
 $('fgFull').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await $('fgOut').requestFullscreen()}
  catch(e){status('Không mở được toàn màn hình.')}
@@ -958,7 +973,14 @@ const tries=[{...dev,width:{exact:1920},height:{exact:1080},frameRate:{exact:60}
 let lastErr=null;stream=null;
 for(const video of tries){try{stream=await navigator.mediaDevices.getUserMedia({audio,video});break}catch(e){lastErr=e;if(e.name!=='OverconstrainedError'&&e.name!=='ConstraintNotSatisfiedError')throw e}}
 if(!stream)throw lastErr||Error('Không mở được camera.');
-$('preview').srcObject=stream;await $('preview').play();await setupFrames();$('recordBtn').disabled=false;$('captureNoSignal').disabled=false;await refresh();updateMonitor();lockScreen();
+$('preview').srcObject=stream;await $('preview').play();await setupFrames();
+stopMonitor();
+const inputAudio=stream.getAudioTracks()[0];
+if(inputAudio){
+ monitorAudio.srcObject=new MediaStream([inputAudio]);monitorBtn.disabled=false;
+ if(aud && !/microphone|built.in|macbook|internal mic/i.test(inputAudio.label))void listenLive();
+}
+$('recordBtn').disabled=false;$('captureNoSignal').disabled=false;await refresh();updateMonitor();lockScreen();
 const st=stream.getVideoTracks()[0]?.getSettings?.()||{};
 status(`Camera đã sẵn sàng (${st.width||'?'}×${st.height||'?'} @ ${Math.round(st.frameRate||0)}fps${stream.getAudioTracks().length?'':', KHÔNG có audio'}). Hãy chụp frame No Signal để bật chế độ tự động.`);
 stream.getVideoTracks()[0]?.addEventListener('ended',()=>{clearInterval(monitoringTimer);if(active)stop();closeFrames();status('Capture card bị ngắt kết nối.')})}catch(e){closeFrames();stream?.getTracks().forEach(t=>t.stop());status('Lỗi mở camera: '+err(e))}finally{$('previewBtn').disabled=active}}
