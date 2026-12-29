@@ -1,8 +1,8 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Frame Gen M1 · HDMI 1080p60</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Capture Card • Dropbox 30 phút • v6</title>
 
 
 
-<style>:root{font-family:system-ui,sans-serif;color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:16px;background:#0c1018;color:#e9eef9}main{max-width:720px;margin:auto}h1{font-size:1.45rem}h2{font-size:1.05rem;margin-bottom:8px}p,.muted{color:#b9c3d2;line-height:1.5}label{display:block;margin:12px 0 6px;font-weight:600}input,select,button{font:inherit;color:white;border:1px solid #45516a;border-radius:9px;padding:11px;background:#1b2639}input,select{width:100%}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#2563eb}.danger{background:#b91c1c}.success{background:#047857}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.screen{background:black;border-radius:12px;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;margin:12px 0}.screen video{width:100%;height:100%;object-fit:contain}.panel{background:#172133;padding:14px;border-radius:12px;margin:14px 0}#timer{font-size:1.4rem;color:#fa8080;font-variant-numeric:tabular-nums}#status,#dropStatus{white-space:pre-wrap;overflow-wrap:anywhere}#files{padding-left:20px}#files li{margin:9px 0;overflow-wrap:anywhere}a{color:#7db8ff}.warn{color:#ffca77}.small{font-size:.86rem}.displayCard{padding:14px;background:#0b1425;border:1px solid #33435c;border-radius:12px;margin:16px 0}.displayTop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.displayTop button{font-size:.86rem;padding:7px 12px}#fgStatus{color:#85e4ca;font:600 .86rem system-ui}#fgInfo,#fgPerf{font-variant-numeric:tabular-nums;margin:10px 0}#fgPerf:empty{display:none}#fgOut:fullscreen{background:#000;object-fit:contain}summary{cursor:pointer;color:#a7bddd;padding-top:8px}.screen{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.displayCard .screen{position:relative}</style></head>
+<style>:root{font-family:system-ui,sans-serif;color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:16px;background:#0c1018;color:#e9eef9}main{max-width:720px;margin:auto}h1{font-size:1.45rem}h2{font-size:1.05rem;margin-bottom:8px}p,.muted{color:#b9c3d2;line-height:1.5}label{display:block;margin:12px 0 6px;font-weight:600}input,select,button{font:inherit;color:white;border:1px solid #45516a;border-radius:9px;padding:11px;background:#1b2639}input,select{width:100%}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#2563eb}.danger{background:#b91c1c}.success{background:#047857}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.screen{background:black;border-radius:12px;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;margin:12px 0}.screen video{width:100%;height:100%;object-fit:contain}.panel{background:#172133;padding:14px;border-radius:12px;margin:14px 0}#timer{font-size:1.4rem;color:#fa8080;font-variant-numeric:tabular-nums}#status,#dropStatus{white-space:pre-wrap;overflow-wrap:anywhere}#files{padding-left:20px}#files li{margin:9px 0;overflow-wrap:anywhere}a{color:#7db8ff}.warn{color:#ffca77}.small{font-size:.86rem}#fgOut:fullscreen{background:black;object-fit:contain}#fgOut{cursor:zoom-in}#fgOut:fullscreen{cursor:zoom-out}</style></head>
 
 
 
@@ -14,16 +14,7 @@
 
 
 
-<div class="panel"><h2>2. Ghi hình</h2><label for="aiAudioDevice">Nguồn âm thanh (chọn HDMI, không chọn microphone)</label><select id="aiAudioDevice"><option value="">Mặc định</option></select><label for="camera">Nguồn video</label><select id="camera"><option value="">Camera mặc định</option></select><div class="grid"><button id="refresh">↻ Tìm thiết bị</button><button id="previewBtn" class="primary">▶ Mở camera</button></div><section class="displayCard">
-<div class="displayTop"><strong>WebGPU · Frame Gen 1080p60</strong><span id="fgStatus">Chờ tín hiệu</span></div>
-<p class="small" id="fgInfo">Chọn thiết bị HDMI rồi mở camera. Giữ tab này hiển thị khi chơi và ghi.</p>
-<div class="screen"><canvas id="fgOut" width="1920" height="1080" style="width:100%;height:100%;min-width:0;min-height:0;object-fit:contain"></canvas><video style="position:absolute;width:1px;height:1px;opacity:0" id="preview" autoplay muted playsinline></video></div>
-<div class="displayTop"><span class="small">Xem và ghi chung hình · 32 Mbps</span><audio id="monitorAudio"></audio><button id="monitorBtn" type="button" disabled>Bật tiếng xem</button><button id="fgFull" type="button">⛶ Toàn màn hình</button></div>
-<p class="small" id="fgPerf"></p>
-<details class="small"><summary>Cách đọc chỉ số</summary>
-<p>WebGPU dùng hai hình gốc liên tiếp để nội suy ở giữa. Khi xử lý đủ 60 lượt mỗi giây, bộ đệm thường thêm khoảng 16,7 ms ở nguồn 30 FPS và 33,3 ms ở 20 FPS. Khi chuyển cảnh hoặc quá tải, ưu tiên hình gốc. Âm thanh giữ nguyên.</p>
-<p>Hình mới là ước tính từ thay đổi nội dung. Số nội suy đếm lượt chạy bộ tạo hình, kể cả khi một phần hoặc toàn bộ hình được giữ nguyên. Số lượt vẽ có thể khác FPS màn hình và FPS file. Đo thời gian từ lúc ứng dụng bắt đầu gửi việc đến lúc nhận thông báo GPU hoàn tất, gồm thời gian chờ của trình duyệt. Không đo được từ tay cầm đến màn hình và không bảo đảm 50 ms.</p>
-<p>Ghi 30 phút ở 32 Mbps cần khoảng 7,25 GB. Chọn HDMI cho cả video và âm thanh. Chỉ dùng WebGPU. Nếu khởi tạo lỗi, ứng dụng dừng và báo nguyên nhân.</p></details></section><div class="panel" style="background:#101c30">
+<div class="panel"><h2>2. Ghi hình</h2><label for="aiAudioDevice">Nguồn âm thanh (chọn HDMI, không chọn microphone)</label><select id="aiAudioDevice"><option value="">Mặc định</option></select><label for="camera">Nguồn video</label><select id="camera"><option value="">Camera mặc định</option></select><div class="grid"><button id="refresh">↻ Tìm thiết bị</button><button id="previewBtn" class="primary">▶ Mở camera</button></div><label for="fgMode">Frame Gen · Xem và ghi Dropbox</label><select id="fgMode"><option value="hq" selected>Tự động · Nội suy chất lượng cao · Mục tiêu 1080p60</option><option value="auto">Ưu tiên độ trễ thấp · Mục tiêu 60 FPS (WebGL 2)</option><option value="off">Tắt · Chỉ dùng hình nguồn</option></select><p class="small">Nội suy có thể làm hình chậm hơn tiếng tối đa khoảng 33 ms do bộ đệm khi xử lý đủ 60 lượt/giây. Chọn độ trễ thấp để phản hồi nhanh hơn.</p><label for="recordRate">Bitrate video · Áp dụng từ đoạn ghi tiếp theo</label><select id="recordRate"><option value="32">32 Mbps · khoảng 7,25 GB / 30 phút</option><option value="24">24 Mbps · khoảng 5,45 GB / 30 phút</option><option value="16">16 Mbps · khoảng 3,65 GB / 30 phút</option></select><p class="small" id="fgInfo">1920 × 1080 · Giữ tab hiển thị khi ghi để duy trì nhịp hình.</p><div class="screen"><canvas id="fgOut" width="1920" height="1080" style="width:100%;height:100%;min-width:0;min-height:0;object-fit:contain"></canvas><video style="position:absolute;width:1px;height:1px;opacity:0" id="preview" autoplay muted playsinline></video></div><div class="grid"><button id="listen" disabled>Bật tiếng xem</button><button id="expand">⛶ Toàn màn hình</button></div><div class="panel" style="background:#101c30">
 
 <h2>🖼️ Nhận diện màn hình No Signal</h2>
 
@@ -47,7 +38,7 @@
 
 <div class="panel"><h2>4. Apple Vision + GPT Vision – phụ đề tiếng Việt</h2><p class="small">Ảnh crop có lời thoại hợp lệ được gửi tới OpenAI để đọc lại; bản dịch lấy từ database offline. Không gửi audio. Giọng đọc không đi vào video ghi hình.</p><label>Apple Vision server</label><input id="vServer" value="https://118.138.54.127:8765"><button id="vHealth" type="button">Kiểm tra OCR server</button><label>Độ tin cậy OCR tối thiểu (%)</label><input id="vConfidence" type="number" min="0" max="100" value="50"><label>Vùng phụ đề (% màn hình)</label><div class="grid"><div>Trái <input id="vx" type="number" min="0" max="95" value="10"></div><div>Trên <input id="vy" type="number" min="0" max="95" value="72"></div><div>Rộng <input id="vw" type="number" min="5" max="100" value="80"></div><div>Cao <input id="vh" type="number" min="5" max="100" value="23"></div></div><canvas id="vCrop" style="width:100%;background:black"></canvas>
 
-<label>Giọng tiếng Việt</label><select id="vVoice"></select><label>Tốc độ đọc</label><input id="vRate" type="range" min="0.8" max="2.0" step="0.1" value="1.1"><label>Âm lượng</label><input id="vVol" type="range" min="0" max="1" step="0.1" value="1"><div class="grid"><button id="vOnce">Gửi thử 1 lần ngay</button><button id="vTest">Thử giọng đọc</button><button id="vReset">Reset TTS</button></div><div class="grid"><button id="vStart" class="primary">Bật OCR + dịch</button><button id="vStop" disabled>Tắt OCR</button></div><p id="vStatus">Chưa bật.</p><p id="vStats"></p><p id="vQueue" class="small muted"></p><p id="vLive" class="small muted"></p><p id="vEnglish"></p><p id="vVietnamese"></p></div><p class="small warn">⚠️ Không khóa màn hình, chuyển ứng dụng hay đóng trang trong khi ghi/upload. Trình duyệt có thể giảm nhịp vẽ hoặc tạm dừng khi tab bị ẩn. Chỉ hoạt động với capture card được trình duyệt nhận như camera UVC. Bản ghi 30 phút được giữ trong bộ nhớ trình duyệt trước khi upload nên cần đủ RAM, đặc biệt ở độ phân giải/bitrate cao. Không phải hệ thống ghi dự phòng chuyên dụng.</p></main>
+<label>Giọng tiếng Việt</label><select id="vVoice"></select><label>Tốc độ đọc</label><input id="vRate" type="range" min="0.8" max="2.0" step="0.1" value="1.1"><label>Âm lượng</label><input id="vVol" type="range" min="0" max="1" step="0.1" value="1"><div class="grid"><button id="vOnce">Gửi thử 1 lần ngay</button><button id="vTest">Thử giọng đọc</button><button id="vReset">Reset TTS</button></div><div class="grid"><button id="vStart" class="primary">Bật OCR + dịch</button><button id="vStop" disabled>Tắt OCR</button></div><p id="vStatus">Chưa bật.</p><p id="vStats"></p><p id="vQueue" class="small muted"></p><p id="vLive" class="small muted"></p><p id="vEnglish"></p><p id="vVietnamese"></p></div><p class="small warn">⚠️ Không khóa màn hình, chuyển ứng dụng hay đóng trang trong khi ghi/upload. Trình duyệt Android có thể dừng camera hoặc tiến trình nền. Chỉ hoạt động với capture card được trình duyệt nhận như camera UVC. Bản ghi 30 phút được giữ trong bộ nhớ trình duyệt trước khi upload nên cần đủ RAM, đặc biệt ở độ phân giải/bitrate cao. Không phải hệ thống ghi dự phòng chuyên dụng.</p></main>
 
 
 
@@ -448,503 +439,313 @@ async function refresh(){try{showDevices(await navigator.mediaDevices.enumerateD
 
 
 
-// Two-frame 1080p pipeline. All temporal decisions run on GPU, without per-frame CPU readback.
-async function buildFlow(device, canvas) {
- const D=device, fmt=navigator.gpu.getPreferredCanvasFormat();
- const U=GPUBufferUsage, T=GPUTextureUsage;
- const buf=(size,usage)=>D.createBuffer({size,usage});
- const st=buf(64,U.STORAGE|U.COPY_SRC), counts=buf(16,U.STORAGE);
- const settings=buf(32,U.UNIFORM|U.COPY_DST), monitor=buf(64,U.MAP_READ|U.COPY_DST);
- function tex(w,h,format='rgba8unorm',extra=T.STORAGE_BINDING){
-   return D.createTexture({size:[w,h],format,usage:T.TEXTURE_BINDING|extra});
- }
- const image=tex(1920,1080,'rgba8unorm',T.RENDER_ATTACHMENT);
- const full=[tex(1920,1080),tex(1920,1080)], small=[tex(480,270),tex(480,270)];
- const quarter=tex(480,270), coarse=tex(120,68,'rgba16float'), fine=tex(240,135,'rgba16float');
- const motion=tex(240,135,'rgba16float'), sampler=D.createSampler({minFilter:'linear',magFilter:'linear'});
- const common=`
- struct State {
-   slot:u32, initialized:u32, valid:u32, calc:u32,
-   interpolate:u32, velocityReady:u32, gap:f32, last:f32,
-   phase:f32, changed:u32, realCount:u32, genCount:u32,
-   heldCount:u32, cutCount:u32, reserved:f32, lastGap:f32
- }
- struct Stats {sum:atomic<u32>, large:atomic<u32>, hot:atomic<u32>, peaks:atomic<u32>}
- struct Params { clock:f32, fresh:f32, reset:f32, allow:f32, scale:vec2f, pad:vec2f }
- const WH=vec2f(1920.,1080.);
- const LUMA=vec3f(.25,.625,.125);
- fn lum(x:vec3f)->f32{return dot(x,LUMA);}
- fn inside(x:vec2f)->bool{return all(x>=vec2f(0.)) && all(x<=vec2f(1.));}
- `;
- const vs=`
- @vertex fn vertex(@builtin(vertex_index) id:u32)->@builtin(position) vec4f{
-    return vec4f(f32((id<<1u)&2u)*2.-1.,f32(id&2u)*2.-1.,0.,1.);
+function createOpticalFlow(){
+ const surface=document.createElement('canvas');
+ surface.width=1920;surface.height=1080;
+ const gl=surface.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+ if(!gl)throw Error('WebGL 2');
+ const vertex=`#version 300 es
+ out vec2 uv;
+ void main(){
+ uv=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ gl_Position=vec4(uv*2.-1.,0.,1.);
  }`;
- const classes={
-  R:['<storage,read>','State',st], W:['<storage,read_write>','State',st],
-  N:['<storage,read_write>','Stats',counts], P:['<uniform>','Params',settings],
-  S:['','sampler',sampler], E:['','texture_external',null]
- };
- // Each pass uses only its declared resources. Texture roles are disjoint within a pass.
- function build(name,bindings,src,target){
-   const entries=[],lines=[];
-   for(const [key,kind] of Object.entries(bindings)){
-     let access='',type,value;
-     if(typeof kind==='string'){
-       [access,type,value]=classes[kind];
-       if(access)value={buffer:value};
-     }else{
-       const write=Array.isArray(kind),texture=write?kind[0]:kind;
-       type=write?'texture_storage_2d<'+texture.format+',write>':'texture_2d<f32>';
-       value=texture.createView();
-     }
-     const i=entries.length;
-     entries.push({binding:i,resource:value});
-     lines.push('@group(0) @binding('+i+') var'+access+' '+key+':'+type+';');
+ const header=`#version 300 es
+ precision highp float;
+ in vec2 uv;
+ out vec4 color;
+ uniform sampler2D A,B,F;
+ const vec2 px=1./vec2(1920.,1080.);
+ `;
+ // Backward block matching anchored in the latest frame, coarse to fine.
+ const search=header+`
+ float cost(vec2 d,float level){
+   float e=0.;
+   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+     vec2 q=uv+vec2(i,j)*px*exp2(level);
+     vec3 delta=abs(textureLod(A,q-2.*d*px,level).rgb-textureLod(B,q,level).rgb);
+     e+=dot(delta,vec3(.25,.55,.20));
    }
-   const code=common+lines.join('\n')+'\n'+(target?vs:'')+src;
-   const module=D.createShaderModule({label:name,code});
-   const pipe=target?D.createRenderPipelineAsync({label:name,layout:'auto',vertex:{module,entryPoint:'vertex'},fragment:{module,entryPoint:'main',targets:[{format:target}]}}):
-     D.createComputePipelineAsync({label:name,layout:'auto',compute:{module,entryPoint:'main'}});
-   return pipe.then(p=>{
-     const layout=p.getBindGroupLayout(0);
-     const group=()=>D.createBindGroup({layout,entries});
-     const external=entries.find(x=>x.resource===null),fixed=external?null:group();
-     return (pass,src)=>{
-       if(external)external.resource=D.importExternalTexture({source:src});
-       pass.setPipeline(p);pass.setBindGroup(0,fixed||group());
-       if(external)external.resource=null;
-     };
-   }).catch(async e=>{
-      const m=await module.getCompilationInfo();
-      throw Error(name+' '+(m.messages.map(x=>x.lineNum+' '+x.message).join(' ')||e.message));
-   });
+   return e/9.+length(d)*.00045;
  }
- const start=`@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3u){`;
- const inputPass=(format)=>build('HDMI',{inputVideo:'E',s:'S',p:'P'},`
- @fragment fn main(@builtin(position) pos:vec4f)->@location(0) vec4f{
-   let uv=(pos.xy/WH-.5)*p.scale+.5;
-   let rgb=textureSampleBaseClampToEdge(inputVideo,s,uv).rgb;
-   return vec4f(select(vec3f(0.),rgb,inside(uv)),1.);
- }`,format);
- const [upload,direct,measure,decide,save,rough,refine,clean,show]=await Promise.all([
- inputPass('rgba8unorm'),inputPass(fmt),
- // Compare 4x4 area averages, with a second threshold for small moving details.
- build('Fingerprint',{a:small[0],b:small[1],im:image,q:[quarter],s:'S',z:'R',n:'N'},`
- var<workgroup> localStats:Stats;
- fn tap(x:vec2f)->vec3f{return textureSampleLevel(im,s,x/WH,0.).rgb;}
- `+start+`
-    if(id.x<480u && id.y<270u){
-    let xy=vec2i(id.xy);
-    let x=vec2f(xy)*4.+1.;
-    let c=(tap(x)+tap(x+vec2f(2,0))+tap(x+vec2f(0,2))+tap(x+vec2f(2,2)))*.25;
-    textureStore(q,xy,vec4f(c,1.));
-    let prev=select(textureLoad(a,xy,0).rgb,textureLoad(b,xy,0).rgb,z.slot!=0u);
-    let diff=lum(abs(prev-round(c*255.)/255.))*255.;
-    if(diff>=1.5){atomicAdd(&localStats.sum,u32(round(diff)));}
-    if(diff>6.){atomicAdd(&localStats.large,1u);}
-    if(diff>15.){atomicAdd(&localStats.hot,1u);}
-    if(diff>34.){atomicAdd(&localStats.peaks,1u);}
-    }
-    workgroupBarrier();
-    if((id.x&7u)==0u && (id.y&7u)==0u){
-       atomicAdd(&n.sum,atomicLoad(&localStats.sum));
-       atomicAdd(&n.large,atomicLoad(&localStats.large));
-       atomicAdd(&n.hot,atomicLoad(&localStats.hot));
-       atomicAdd(&n.peaks,atomicLoad(&localStats.peaks));
-    }
- }`),
- // Time in nominal 60 Hz slots. Interpolate only within an observed pair.
- build('Cadence',{z:'W',p:'P',n:'N'},`
- @compute @workgroup_size(1) fn main(){
-    let mean=f32(atomicExchange(&n.sum,0u))/129600.;
-    let large=atomicExchange(&n.large,0u);
-    let hot=atomicExchange(&n.hot,0u);
-    let peaks=atomicExchange(&n.peaks,0u);
-    let dt=p.clock-z.last;
-    if(p.reset>.5){z.initialized=0u;z.valid=0u;z.gap=0.;z.lastGap=0.;}
-    z.changed=0u; z.calc=0u; z.interpolate=0u;
-    let unique=mean>.68 || large>650u || hot>45u || peaks>=4u;
-    if(p.fresh>.5 && (unique || z.initialized==0u)){
-       let cut=mean>49. || (mean>32. && hot>102000u);
-       let ok=z.initialized!=0u && dt>=.48 && dt<3.55 && !cut;
-       if(cut && z.initialized!=0u){z.cutCount++;}
-       z.valid=select(0u,1u,ok);
-       let gap=clamp(round(dt),1.,3.);
-       z.reserved=select(0.,1.,gap==2. && z.gap==3. && ok);
-       z.gap=gap;
-       z.slot=1u-z.slot;
-       z.last=p.clock; z.initialized=1u; z.velocityReady=0u;
-       z.changed=1u; z.realCount++;
-    }
-    let elapsed=round(max(0.,p.clock-z.last));
-    let position=elapsed+1.-z.reserved;
-    if(z.valid!=0u && z.gap>1. && p.allow>.5 && position<z.gap){
-       if(position==0.){z.phase=0.;z.interpolate=1u;return;}
-       z.phase=position/z.gap;
-       z.calc=1u-z.velocityReady;z.velocityReady=1u;
-       z.interpolate=1u;z.genCount++;
-    }else{
-       z.valid=0u;
-       if(z.changed==0u && (z.velocityReady==0u || position>z.gap)){z.heldCount++;}
-    }
- }`),
- build('Keep latest',{z:'R',im:image,q:quarter,fa:[full[0]],fb:[full[1]],qa:[small[0]],qb:[small[1]]},start+`
-    if(z.changed==0u || id.x>=1920u || id.y>=1080u){return;}
-    let xy=vec2i(id.xy);
-    let c=textureLoad(im,xy,0);
-    if(z.slot==0u){textureStore(fa,xy,c);}else{textureStore(fb,xy,c);}
-    if(id.x<480u && id.y<270u){
-      let v=textureLoad(q,xy,0);
-      if(z.slot==0u){textureStore(qa,xy,v);}else{textureStore(qb,xy,v);}
-    }
- }`),
- // 8-pixel matching over a 64-pixel span, followed by local refinement.
- build('Coarse flow',{z:'R',a:small[0],b:small[1],s:'S',result:[coarse]},`
- fn window4(t:texture_2d<f32>,x:vec2f)->vec4f{
-    let h=vec2f(4.,4.)/WH;
-    return vec4f(lum(textureSampleLevel(t,s,x-h,0.).rgb),
-        lum(textureSampleLevel(t,s,x+vec2f(h.x,-h.y),0.).rgb),
-        lum(textureSampleLevel(t,s,x+vec2f(-h.x,h.y),0.).rgb),
-        lum(textureSampleLevel(t,s,x+h,0.).rgb));
- }
- fn solve(now:texture_2d<f32>,old:texture_2d<f32>,x:vec2f)->vec4f{
-   let here=window4(now,x);
-   let zero=dot(abs(here-window4(old,x)),vec4f(.25));
-   var best=zero;
-   var dir=vec2f(0.);
-   if(zero>.006){
-     for(var j=-4;j<=4;j++){
-       for(var i=-4;i<=4;i++){
-          let d=vec2f(f32(i),f32(j))*8.;
-          let there=window4(old,x-d/WH);
-          let cost=dot(abs(there-here),vec4f(.25))+length(d)*.00029+.001;
-          if(cost<best){best=cost;dir=d;}
-       }
+ void main(){
+   vec2 d=vec2(0.);
+   float err=1.;
+   for(int k=3;k>=0;k--){
+     float level=max(1.5,float(k)+.5);
+     vec2 base=d;
+     err=cost(base,level);
+     for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+       if(i==0&&j==0)continue;
+       vec2 candidate=base+vec2(i,j)*exp2(float(k));
+       float score=cost(candidate,level);
+       if(score<err){err=score;d=candidate;}
      }
    }
-   return vec4f(dir,best,zero);
- }
- `+start+`
-    if(z.calc==0u || id.x>=120u || id.y>=68u){return;}
-    let x=(vec2f(id.xy)*16.+8.)/WH;
-    if(z.slot==0u){textureStore(result,id.xy,solve(a,b,x));}
-    else{textureStore(result,id.xy,solve(b,a,x));}
- }`),
- build('Fine flow',{z:'R',a:small[0],b:small[1],fa:full[0],fb:full[1],s:'S',field:coarse,result:[fine]},`
- fn block(t:texture_2d<f32>,x:vec2f,h:vec2f)->vec4f{
-   return vec4f(lum(textureSampleLevel(t,s,x-h,0.).rgb),
-       lum(textureSampleLevel(t,s,x+vec2f(h.x,-h.y),0.).rgb),
-       lum(textureSampleLevel(t,s,x+vec2f(-h.x,h.y),0.).rgb),
-       lum(textureSampleLevel(t,s,x+h,0.).rgb));
- }
- fn cost(t:texture_2d<f32>,x:vec2f,h:vec2f,pattern4:vec4f,d:vec2f)->f32{
-   let u=x-d/WH;
-   let err=abs(block(t,u,h)-pattern4);
-   return dot(err,vec4f(.25))+.00017*length(d)+select(.5,0.,inside(u));
- }
- fn solve(now:texture_2d<f32>,old:texture_2d<f32>,hi:texture_2d<f32>,lo:texture_2d<f32>,x:vec2f)->vec4f{
-   let h=vec2f(6.)/WH;
-   let pattern4=block(now,x,h);
-   let inner=vec2f(2.)/WH;
-   let central=block(now,x,inner);
-   let zero=.5*(cost(old,x,h,pattern4,vec2f(0.))+cost(old,x,inner,central,vec2f(0.)));
-   if(zero<.004){return vec4f(0.,0.,1.,0.);}
-   var best=zero; var d=vec2f(0.);
-   let base=vec2i(floor(x*WH/16.-.5));
-   for(var k=0;k<4;k++){
-      let q=clamp(base+vec2i(k&1,k>>1),vec2i(0),vec2i(119,67));
-      let v=textureLoad(field,q,0).xy;
-      let c=.5*(cost(old,x,h,pattern4,v)+cost(old,x,inner,central,v));
-      if(c<best){best=c;d=v;}
+   color=vec4((128.+d*8.)/255.,err,1.);
+ }`;
+ const warp=header+`
+ uniform float ahead;
+ void main(){
+   vec3 flow=texture(F,uv).rgb;
+   vec2 motion=(flow.xy*255.-128.)*.25*px;
+   // Extend reliable motion into the adjacent edge of a moving object.
+   float best=length(motion/px)*(1.-smoothstep(.04,.13,flow.z));
+   for(int i=0;i<4;i++){
+     vec2 offset=(i==0?vec2(8,0):i==1?vec2(-8,0):i==2?vec2(0,8):vec2(0,-8));
+     vec3 other=texture(F,uv+offset*px).rgb;
+     vec2 delta=(other.xy*255.-128.)*.25;
+     float score=length(delta)*(1.-smoothstep(.035,.10,other.z))*.88;
+     if(score>best){best=score;flow=other;motion=delta*px;}
    }
-   for(var level=2;level>=1;level--){
-     let center=d;
-     for(var j=-1;j<=1;j++){
-       for(var i=-1;i<=1;i++){
-         if(i==0 && j==0){continue;}
-         let v=center+vec2f(f32(i),f32(j))*f32(level*2);
-         let c=.5*(cost(old,x,h,pattern4,v)+cost(old,x,inner,central,v));
-         if(c<best){best=c;d=v;}
-       }
+   vec2 src=uv-motion*ahead;
+   vec3 cur=texture(B,uv).rgb;
+   vec3 predicted=texture(B,src).rgb;
+   vec3 prior=texture(A,src-motion).rgb;
+   float reject=max(smoothstep(.045,.15,flow.z),smoothstep(.16,.55,length(predicted-prior)));
+   color=vec4(mix(predicted,cur,reject),1.);
+ }`;
+ const symmetric=header+`
+ float cost(vec2 d,float level){
+   float e=0.;
+   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+     vec2 q=uv+vec2(i,j)*px*exp2(level);
+     vec3 delta=abs(textureLod(A,q-d*px,level).rgb-textureLod(B,q+d*px,level).rgb);
+     e+=dot(delta,vec3(.25,.55,.20));
+   }
+   return e/9.+length(d)*.00045;
+ }
+ void main(){
+   vec2 d=vec2(0.);
+   float err=1.;
+   for(int k=3;k>=-1;k--){
+     float level=max(1.,float(k)+.5);
+     vec2 base=d;
+     err=cost(base,level);
+     for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+       if(i==0&&j==0)continue;
+       vec2 candidate=base+vec2(i,j)*exp2(float(k));
+       float score=cost(candidate,level);
+       if(score<err){err=score;d=candidate;}
      }
    }
-   let h2=vec2f(2.)/WH;
-   let ref2=block(hi,x,h2);
-   let center=d;
-   var score=cost(lo,x,h2,ref2,d)+.6*best;
-   for(var j=-1;j<=1;j++){
-     for(var i=-1;i<=1;i++){
-       if(i==0 && j==0){continue;}
-       let v=center+vec2f(f32(i),f32(j));
-       let c=cost(lo,x,h2,ref2,v)+.6*cost(old,x,h,pattern4,v);
-       if(c<score){score=c;d=v;}
+   color=vec4((128.+d*8.)/255.,err,1.);
+ }`;
+ const synthesis=header+`
+ uniform float phase;
+ void main(){
+   vec3 old=texture(A,uv).rgb,cur=texture(B,uv).rgb;
+   vec3 nearestFrame=phase<.5?old:cur;
+   vec3 result=nearestFrame;
+   float best=10.;
+   // Evaluate nearby motion hypotheses at full resolution.
+   for(int i=0;i<5;i++){
+     vec2 offset=i==0?vec2(0.):i==1?vec2(6,0):i==2?vec2(-6,0):i==3?vec2(0,6):vec2(0,-6);
+     vec3 field=texture(F,uv+offset*px).rgb;
+     vec2 dir=(field.xy*255.-128.)*.25;
+     vec2 pa=uv-phase*dir*px,pb=uv+(1.-phase)*dir*px;
+     if(any(lessThan(min(pa,pb),vec2(0.)))||any(greaterThan(max(pa,pb),vec2(1.))))continue;
+     vec3 a=texture(A,pa).rgb,b=texture(B,pb).rgb;
+     float mismatch=length(a-b);
+     float score=mismatch+field.z*.6+(i==0?0.:.025);
+     if(score<best){
+       best=score;
+       result=mix(a,b,phase);
      }
    }
-   let confidence=(1.-smoothstep(.04,.19,score)) * smoothstep(.002,.032,zero-best);
-   return vec4f(d,confidence,zero);
+   float reject=smoothstep(.09,.29,best);
+   color=vec4(mix(result,nearestFrame,reject),1.);
  }
- `+start+`
-   if(z.calc==0u || id.x>=240u || id.y>=135u){return;}
-   let x=(vec2f(id.xy)*8.+4.)/WH;
-   if(z.slot==0u){textureStore(result,id.xy,solve(a,b,fa,fb,x));}
-   else{textureStore(result,id.xy,solve(b,a,fb,fa,x));}
- }`),
- // Prefer spatially supported vectors. Do not average directions across an object edge.
- build('Consistency',{z:'R',field:fine,result:[motion]},start+`
-   if(z.calc==0u || id.x>=240u || id.y>=135u){return;}
-   let xy=vec2i(id.xy);
-   var best=textureLoad(field,xy,0);
-   var support=0.;
-   var avg=vec2f(0.);
-   for(var j=-1;j<=1;j++){
-     for(var i=-1;i<=1;i++){
-       let v=textureLoad(field,clamp(xy+vec2i(i,j),vec2i(0),vec2i(239,134)),0);
-       let a=v.z*(1.-smoothstep(1.,4.,length(v.xy-best.xy)));
-       avg+=a*v.xy;support+=a;
-     }
+`;
+ function program(fs){
+   const prog=gl.createProgram();
+   for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fs]]){
+     const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+     if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+     gl.attachShader(prog,sh);gl.deleteShader(sh);
    }
-   let vel=mix(best.xy,avg/max(support,.001),.72);
-   let reliability=best.z*smoothstep(1.1,3.2,support);
-   best=vec4f(vel,reliability,best.w);
-   textureStore(result,xy,best);
- }`),
- build('Present',{z:'R',a:full[0],b:full[1],s:'S',field:motion},`
- fn sampleRGB(t:texture_2d<f32>,x:vec2f)->vec3f{return textureSampleLevel(t,s,x,0.).rgb;}
- fn warp(now:texture_2d<f32>,old:texture_2d<f32>,x:vec2f)->vec3f{
-   let real=sampleRGB(now,x);
-   if(z.interpolate==0u){return real;}
-   let prior=sampleRGB(old,x);
-   let t=z.phase;
-   if(t==0.){return prior;}
-   let nearest=select(prior,real,t>=.5);
-   if(lum(abs(real-prior))<.008){return nearest;}
-   var best=.18;
-   var result=nearest;
-   for(var k=0;k<5;k++){
-      let axis=select(vec2f(0.,1.),vec2f(1.,0.),k<2)*select(-1.,1.,(k&1)==1);
-      let offset=select(axis*8.,vec2f(0.),k==4);
-      let f=textureSampleLevel(field,s,x+offset/WH,0.);
-      if(f.z<.22 || length(f.xy)<.4){continue;}
-      let d=f.xy/WH;
-      let pa=x-t*d;
-      let pb=x+(1.-t)*d;
-      if(!inside(pa)||!inside(pb)){continue;}
-      let a0=sampleRGB(old,pa);
-      let b0=sampleRGB(now,pb);
-      let check=textureSampleLevel(field,s,pb,0.);
-      let disagreement=min(1.,length(check.xy-f.xy)*.15);
-      let err=lum(abs(a0-b0));
-      let cost=err+.035*(1.-f.z)+.03*disagreement+select(.008,0.,k==4);
-      if(cost<best){
-        best=cost;
-        result=mix(a0,b0,t);
-      }
-   }
-   return mix(result,nearest,smoothstep(.055,.15,best));
+   gl.linkProgram(prog);
+   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+   gl.useProgram(prog);
+   ['A','B','F'].forEach((n,i)=>gl.uniform1i(gl.getUniformLocation(prog,n),i));
+   return prog;
  }
- @fragment fn main(@builtin(position) pos:vec4f)->@location(0) vec4f{
-    let x=pos.xy/WH;
-    if(z.slot==0u){return vec4f(warp(a,b,x),1.);}
-    return vec4f(warp(b,a,x),1.);
- }`,fmt)
- ]);
- const ctx=canvas.getContext('webgpu');
- if(!ctx)throw Error('WebGPU canvas');
- ctx.configure({device:D,format:fmt,alphaMode:'opaque',usage:T.RENDER_ATTACHMENT|T.COPY_SRC});
- const view=image.createView();
- let reading=false;
+ const match=program(search),render=program(warp),T=gl.TEXTURE_2D;
+ function texture(w,h,levels){
+   const t=gl.createTexture();gl.bindTexture(T,t);
+   gl.texStorage2D(T,levels,gl.RGBA8,w,h);
+   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,levels>1?gl.LINEAR_MIPMAP_NEAREST:gl.LINEAR);
+   for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(T,key,gl.CLAMP_TO_EDGE);
+   return t;
+ }
+ const field=texture(240,135,1),fb=gl.createFramebuffer();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,field,0);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer');
+ let prev=texture(1920,1080,5),curr=texture(1920,1080,5);
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+ function bind(i,t){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(T,t)}
+ const qualityMatch=program(symmetric),qualityRender=program(synthesis);
+ const phase=gl.getUniformLocation(qualityRender,'phase');
+ const fine=texture(320,180,1);
+ const amount=gl.getUniformLocation(render,"ahead");let dirty=false;
  return {
-  render(input,clock,reset,allow,stats,bypass=false){
-    const w=input?.displayWidth||input?.videoWidth||1920, h=input?.displayHeight||input?.videoHeight||1080;
-    const ratio=(w/h)/(1920/1080);
-    D.queue.writeBuffer(settings,0,new Float32Array([clock,+!!input,+reset,+allow,Math.max(1,1/ratio),Math.max(1,ratio),0,0]));
-    const enc=D.createCommandEncoder();
-    function render(dst,program,src){
-       const r=enc.beginRenderPass({colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
-       program(r,src);r.draw(3);r.end();
-    }
-    if(bypass && input){
-      render(ctx.getCurrentTexture().createView(),direct,input);
-    }else{
-    if(input)render(view,upload,input);
-    const pass=enc.beginComputePass();
-    function run(program,w,h){program(pass);pass.dispatchWorkgroups(Math.ceil(w/8),Math.ceil(h/8));}
-    if(input)run(measure,480,270);
-    decide(pass);pass.dispatchWorkgroups(1);
-    if(input)run(save,1920,1080);
-    run(rough,120,68);run(refine,240,135);run(clean,240,135);
-    pass.end();
-    render(ctx.getCurrentTexture().createView(),show);
-    }
-    const report=stats&&!reading;
-    if(report)enc.copyBufferToBuffer(st,0,monitor,0,64);
-    D.queue.submit([enc.finish()]);
-    if(report){
-      reading=true;
-      monitor.mapAsync(GPUMapMode.READ).then(()=>{
-        const data=new Uint32Array(monitor.getMappedRange().slice(0));monitor.unmap();stats(data);
-      }).catch(()=>{}).finally(()=>{reading=false});
-    }
-    return D.queue.onSubmittedWorkDone();
-  }
+   push(src){
+     if(gl.isContextLost())throw Error('GPU');
+     [prev,curr]=[curr,prev];bind(1,curr);
+     gl.texSubImage2D(T,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
+     gl.generateMipmap(T);dirty=true;
+   },
+   interpolate(ctx,t){
+     if(dirty){
+       dirty=false;bind(0,prev);bind(2,null);
+       gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,fine,0);
+       gl.viewport(0,0,320,180);gl.useProgram(qualityMatch);gl.drawArrays(gl.TRIANGLES,0,3);
+       gl.bindFramebuffer(gl.FRAMEBUFFER,null);bind(2,fine);
+     }
+     gl.viewport(0,0,1920,1080);gl.useProgram(qualityRender);
+     gl.uniform1f(phase,t);gl.drawArrays(gl.TRIANGLES,0,3);
+     if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL');
+     ctx.drawImage(surface,0,0);
+   },
+   predict(ctx,ahead){
+     if(dirty){dirty=false;
+     bind(0,prev);bind(2,null);
+     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,field,0);gl.viewport(0,0,240,135);
+     gl.useProgram(match);gl.drawArrays(gl.TRIANGLES,0,3);
+     gl.bindFramebuffer(gl.FRAMEBUFFER,null);bind(2,field);
+     }
+     gl.viewport(0,0,1920,1080);gl.useProgram(render);gl.uniform1f(amount,ahead);gl.drawArrays(gl.TRIANGLES,0,3);
+     if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL');
+     ctx.drawImage(surface,0,0);
+   },
+   dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext()}
  };
 }
-let processedStream=null,closeFrames=()=>{};
-let cachedGPU=null;
-async function setupFrames(){
- const v=$('preview'), info=$('fgInfo'), signal=$('fgStatus'), live=$('fgPerf');
- const freshCanvas=()=>{const old=$('fgOut'), next=old.cloneNode(false);old.replaceWith(next);return next};
- let out=cachedGPU?.out||freshCanvas(),gpu=null,engine=null,reader=null,pending=null,closed=false,handle,track,ctx;
- let directUntil=0,slow=0,directDraws=0,skipped=0,late=0,flight=false,lastDone=0,lastDraw=-1e5,opened=false;
+const monitorEl=$('preview'),soundButton=$('listen');
+function muteLive(){
+ monitorEl.muted=true;soundButton.textContent='Bật tiếng xem';
+}
+async function playLive(){
+ monitorEl.muted=false;
+ try{await monitorEl.play();soundButton.textContent='Tắt tiếng xem'}
+ catch{muteLive();await monitorEl.play().catch(()=>{});}
+}
+soundButton.onclick=()=>monitorEl.muted?playLive():muteLive();
+async function toggleScreen(){
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await $('fgOut').requestFullscreen()}
+ catch{status('Không mở được toàn màn hình. Hãy thử Chrome.')}
+}
+$('expand').onclick=toggleScreen;
+$('fgOut').ondblclick=toggleScreen;
+let processedStream=null, closeFrames=()=>{};
+function setupFrames(){
+ const v=$('preview'),out=$('fgOut'), info=$('fgInfo'),mode=$('fgMode');
+ const ctx=out.getContext('2d',{alpha:false,desynchronized:true});
+ const probe=document.createElement('canvas');
+ probe.width=96;probe.height=54;
+ const p=probe.getContext('2d',{willReadFrequently:true,alpha:false});
+ const scale=Math.min(1920/v.videoWidth,1080/v.videoHeight);
+ const w=v.videoWidth*scale,h=v.videoHeight*scale;
+ const draw=()=>ctx.drawImage(v,(1920-w)/2,(1080-h)/2,w,h);
+ draw();
+ const track=out.captureStream(60).getVideoTracks()[0];
+ processedStream=new MediaStream([track,...stream.getAudioTracks()]);
+ let flow=null;
+ try{flow=createOpticalFlow()}catch(e){console.warn(e)}
  const step=1000/60;
- const epoch=performance.now();
- let due=0,start=epoch,prev=new Uint32Array(20),maxWork=0,maxGap=0,peak=0;
- signal.textContent='Đang chuẩn bị GPU…';info.textContent='';live.textContent='';
- let stage='Kiểm tra trang';
- try{
-   if(!isSecureContext)throw Error('Cần HTTPS hoặc localhost.');
-   if(!navigator.gpu)throw Error('Trang không truy cập được navigator.gpu.');
-   if(cachedGPU){
-     ({gpu,engine}=cachedGPU);prev=cachedGPU.prev;
-   }else{
-   for(let attempt=0;attempt<3;attempt++){
-     stage='Chọn GPU';
-     const adapter=await navigator.gpu.requestAdapter();
-     if(!adapter)throw Error('Chrome không cấp GPU.');
-     stage='Tạo thiết bị';
-     try{gpu=await adapter.requestDevice();break}
-     catch(e){
-       if(!String(e).includes('MTLSharedEvent')||attempt===2)throw e;
-       signal.textContent='Metal đang lỗi · Thử lại '+(attempt+1)+'/2';
-       await new Promise(resolve=>setTimeout(resolve,attempt?1500:500));
-     }
+ let due=0,handle,last=null,time=-Infinity,period=0,ready=false,ageLimit=0;
+ let total=0,generated=0,start=performance.now(),wasPredicted=false;
+ const pool=Array.from({length:4},()=>{
+   const c=document.createElement('canvas');c.width=1920;c.height=1080;
+   return {c,g:c.getContext('2d',{alpha:false})};
+ });
+ let queue=[],serial=0,index=0,pair=null,previousMode='',streak=0,delay=0,lastLong=-100;
+ function quality(pixels,diff,changed,now){
+   serial++;
+   const newest=queue[queue.length-1];
+   if(!last||diff>.35||changed>=3){
+     if(newest && serial-newest.at>3){queue=[];lastLong=-100;pair=null}
+     const slot=pool[index++%pool.length];
+     slot.g.drawImage(v,(1920-w)/2,(1080-h)/2,w,h);
+     const gap=newest?serial-newest.at:0;
+     if(gap===1)streak++;else streak=0;
+     if(gap===3){lastLong=serial;delay=2}
+     if(gap===2)delay=serial-lastLong<24?2:1;
+     if(streak>=10||gap>3)delay=0;
+     queue.push({at:serial,img:slot.c,cut:diff>46||gap>3});
+     time=now;last=pixels;
+   }else if(newest&&serial-newest.at>=4){
+     delay=0;draw();return;
    }
-   stage='Tạo shader và canvas';
-   gpu.pushErrorScope('validation');
-   engine=await buildFlow(gpu,out);
-   const invalid=await gpu.popErrorScope();
-   if(invalid)throw Error(invalid.message);
-   const entry=cachedGPU={gpu,engine,out,prev};
-   gpu.lost.then(e=>{if(cachedGPU===entry)cachedGPU=null;entry.fail?.(e)});
-   gpu.addEventListener('uncapturederror',e=>{if(cachedGPU===entry)cachedGPU=null;entry.fail?.(e.error);gpu.destroy()});
+   const target=serial-delay;
+   while(queue.length>1&&queue[1].at<=target)queue.shift();
+   const [a,b]=queue;
+   if(!b||target<=a.at||b.cut){ctx.drawImage(a.img,0,0);return}
+   if(pair!==b){
+     if(pair!==a)flow.push(a.img);
+     flow.push(b.img);pair=b;
    }
- }catch(e){
-   gpu?.destroy();
-   signal.textContent='WebGPU chưa chạy · '+stage;
-   live.textContent=String(e.message||e);
-   if(live.textContent.includes('MTLSharedEvent'))live.textContent+=' — Thoát hẳn Chrome bằng ⌘Q rồi mở lại. Nếu vẫn lỗi, khởi động lại Mac.';live.style.overflowWrap='anywhere';
-   throw Error('WebGPU · '+stage+' — '+live.textContent);
+   flow.interpolate(ctx,(target-a.at)/(b.at-a.at));
+   generated++;
  }
- function fail(e){
-   if(closed)return;
-   console.error(e);if(active)stop();closeFrames();
-   signal.textContent='GPU đã dừng';info.textContent='WebGPU · '+String(e.message||e||'Mất kết nối GPU');
-   $('recordBtn').disabled=true;
+ function reset(){queue=[];pair=null;streak=0;lastLong=-100;delay=0;last=null;time=-Infinity;ready=false;period=0;wasPredicted=false}
+ function sample(now){
+   if(previousMode!==mode.value||now-time>150){reset();previousMode=mode.value}
+   if(!flow||mode.value==='off'){draw();reset();return}
+   p.drawImage(v,0,0,96,54);
+   const pixels=p.getImageData(0,0,96,54).data;
+   let diff=0,changed=0;
+   if(last)for(let i=0;i<pixels.length;i+=4){
+     const d=Math.abs(pixels[i]-last[i])+Math.abs(pixels[i+1]-last[i+1])+Math.abs(pixels[i+2]-last[i+2]);
+     diff+=d;if(d>48)changed++;
+   }
+   diff/=96*54*3;
+   if(mode.value==='hq')return quality(pixels,diff,changed,now);
+   const elapsed=now-time;
+   if(!last||diff>.55||changed>=4){
+     // Present the newest input first. No lookahead queue.
+     draw();
+     const gap=Math.round(elapsed/step)*step;
+     ready=!!last&&gap>=step*.9&&gap<=step*3.1&&diff<48;
+     period=ready?(period?period*.5+gap*.5:gap):0;
+     ageLimit=Math.min(2.25*step,Math.max(1.2*step,period*.95));
+     flow.push(out);
+     last=pixels;time=now;wasPredicted=false;
+   }else if(ready&&elapsed<=ageLimit&&elapsed>step*.5){
+     flow.predict(ctx,Math.min(.85,elapsed/period));
+     generated++;wasPredicted=true;
+   }else{
+     if(wasPredicted||elapsed>step*3)draw();
+     wasPredicted=false;
+     if(elapsed>step*3)ready=false;
+   }
+ }
+ function tick(now){
+   handle=requestAnimationFrame(tick);
+   if(now+1<due)return;
+   due=due===0||now-due>step*.55?now+step:due+step;
+   if(v.readyState<2){reset();return}
+   try{sample(now)}catch(e){
+     console.warn(e);flow?.dispose();flow=null;reset();draw();
+   }
+   total++;
+   if(now-start>=1000){
+     const rate=1000/(now-start);
+     info.textContent=v.videoWidth+'×'+v.videoHeight+' → 1080p · Đệm '+Math.round(delay*step)+' ms · '+Math.round(total*rate)+' lượt xử lý/s · '+
+       (mode.value==='off'?'Frame Gen tắt':!flow?'WebGL 2 không khả dụng, dùng hình gốc':
+       Math.round(generated*rate)+(mode.value==='hq'?' hình nội suy/s':' hình dự đoán/s'));
+     total=generated=0;start=now;
+   }
  }
  closeFrames=()=>{
-   if(closed)return;closed=true;stopMonitor();cancelAnimationFrame(handle);
-   reader?.cancel().catch(()=>{});pending?.frame.close();pending=null;
-   track?.stop();if(cachedGPU?.gpu===gpu){cachedGPU.fail=null;cachedGPU.prev=prev}processedStream=null;
-   signal.textContent='Đã dừng';info.textContent='';live.textContent='';
+   muteLive();soundButton.disabled=true;
+   cancelAnimationFrame(handle);flow?.dispose();track.stop();processedStream=null;info.textContent='';
  };
- if(gpu){
-   cachedGPU.fail=fail;
-   if(window.MediaStreamTrackProcessor)try{
-     const processor=new MediaStreamTrackProcessor({track:stream.getVideoTracks()[0],maxBufferSize:1});
-     reader=processor.readable.getReader();
-     (async()=>{
-       try{
-         while(!closed){
-           const {value,done}=await reader.read();if(done)break;
-           if(closed){value.close();break}
-           if(pending){pending.frame.close();skipped++}
-           pending={frame:value,at:performance.now()};
-         }
-       }catch(e){if(!closed)console.warn('VideoFrame',e)}
-       finally{reader=null}
-     })();
-   }catch(e){console.warn('Dùng nguồn video HTML',e)}
- }
- // A capture without a second 60 Hz sampling timer follows the actual canvas paints.
- track=out.captureStream().getVideoTracks()[0];
- track.contentHint='motion';
- processedStream=new MediaStream([track,...stream.getAudioTracks()]);
- signal.textContent='WebGPU · Đang nhận hình';
- function update(data,now){
-   if(closed)return;
-   const rate=1000/(now-start);
-   const [real,gen,held]=[10,11,12].map(i=>(data[i]-prev[i])>>>0);
-   const total=Math.round((real+gen+held+directDraws)*rate);
-   signal.textContent='WebGPU · '+total+' lượt vẽ/s';
-   info.textContent=v.videoWidth+'×'+v.videoHeight+' → 1920×1080  ·  '+Math.round(real*rate)+' hình mới/s  ·  '+
-     Math.round(gen*rate)+' nội suy/s  ·  '+Math.round(held*rate)+' lặp/s'+(directDraws?' · '+Math.round(directDraws*rate)+' lượt ưu tiên nguồn/s khi quá tải':'');
-   peak=Math.max(peak,maxWork);
-   live.textContent='GPU báo xong sau tối đa '+maxWork.toFixed(1)+' ms trong kỳ · '+peak.toFixed(1)+' ms từ khi mở.'+
-     ' Khoảng cách giữa hai lần hoàn tất lên đến '+maxGap.toFixed(1)+' ms trong kỳ.'+
-     (skipped?' Bỏ '+skipped+' hình chờ.':'')+(late?' Có '+late+' lượt chờ GPU.':'');
-   live.classList.toggle('warn',maxWork>=50||maxGap>=50||total<55||directDraws>0);
-   prev=data;start=now;maxWork=0;maxGap=0;directDraws=0;late=0;skipped=0;
- }
- function tick(stamp){
-   if(closed)return;
-   handle=requestAnimationFrame(tick);
-   if(stamp+1<due)return;
-   due=due===0||stamp-due>step*.55?stamp+step:due+step;
-   if(flight){late++;return}
-   if(v.readyState<2)return;
-   const now=performance.now();
-   let frame=pending;pending=null;
-   if(frame && now-frame.at>45){frame.frame.close();frame=null;skipped++}
-   const input=frame?.frame||(reader?null:v);
-   const bypass=now<directUntil;
-   if(bypass && !input)return;
-   const reset=!opened||stamp-lastDraw>45;
-   if(!input&&reset)return;
-   const allow=!reset && now-stamp<24 && stamp-lastDraw<step*1.65;
-   const report=now-start>=1000 ? data=>update(data,now):null;
-   try{
-      const work=engine.render(input,(stamp-epoch)/step,reset,allow,report,bypass);
-      if(bypass)directDraws++;
-      opened=!bypass;lastDraw=stamp;flight=true;
-      work.then(()=>{
-        const done=performance.now();
-        const cost=done-now;
-        maxWork=Math.max(maxWork,cost);
-        // If even one job takes 50 ms, temporarily bypass analysis and present input directly.
-        // This cannot undo lateness on HDMI, compositor or previously submitted work.
-        if(!bypass){
-          slow=cost>23?slow+1:Math.max(0,slow-1);
-          if(cost>=50 || slow>=3){directUntil=done+550;slow=0;}
-        }
-        if(lastDone)maxGap=Math.max(maxGap,done-lastDone);
-        lastDone=done;flight=false;
-      },fail);
-   }catch(e){fail(e)}
-   finally{frame?.frame.close()}
- }
  handle=requestAnimationFrame(tick);
 }
-const monitorAudio=$('monitorAudio'),monitorBtn=$('monitorBtn');
-function stopMonitor(){
- monitorAudio.pause();monitorAudio.srcObject=null;
- monitorBtn.disabled=true;monitorBtn.textContent='Bật tiếng xem';
-}
-async function listenLive(){
- const source=monitorAudio.srcObject;
- if(!source)return;
- try{await monitorAudio.play();if(source===monitorAudio.srcObject)monitorBtn.textContent='Tắt tiếng xem'}
- catch(e){if(source===monitorAudio.srcObject)monitorBtn.textContent='Bấm để bật tiếng xem'}
-}
-monitorBtn.onclick=()=>{
- if(monitorAudio.paused)return listenLive();
- monitorAudio.pause();monitorBtn.textContent='Bật tiếng xem';
-};
-$('fgFull').onclick=async()=>{
- try{if(document.fullscreenElement)await document.exitFullscreen();else await $('fgOut').requestFullscreen()}
- catch(e){status('Không mở được toàn màn hình.')}
-};
-async function openCamera(){try{if(active||$('previewBtn').disabled)return;$('previewBtn').disabled=true;if(!navigator.mediaDevices?.getUserMedia)throw Error('Trang phải mở bằng HTTPS và trình duyệt hỗ trợ camera.');closeFrames();$("recordBtn").disabled=true;stream?.getTracks().forEach(t=>t.stop());
+async function openCamera(){try{if(active)return;if(!navigator.mediaDevices?.getUserMedia)throw Error('Trang phải mở bằng HTTPS và trình duyệt hỗ trợ camera.');closeFrames();$("recordBtn").disabled=true;stream?.getTracks().forEach(t=>t.stop());
 const selected=$('camera').value,aud=$('aiAudioDevice').value;
 const audio={...(aud?{deviceId:{exact:aud}}:{}),echoCancellation:false,noiseSuppression:false,autoGainControl:false};
 const dev=selected?{deviceId:{exact:selected}}:{};
@@ -953,17 +754,14 @@ const tries=[{...dev,width:{exact:1920},height:{exact:1080},frameRate:{exact:60}
 let lastErr=null;stream=null;
 for(const video of tries){try{stream=await navigator.mediaDevices.getUserMedia({audio,video});break}catch(e){lastErr=e;if(e.name!=='OverconstrainedError'&&e.name!=='ConstraintNotSatisfiedError')throw e}}
 if(!stream)throw lastErr||Error('Không mở được camera.');
-$('preview').srcObject=stream;await $('preview').play();await setupFrames();
-stopMonitor();
-const inputAudio=stream.getAudioTracks()[0];
-if(inputAudio){
- monitorAudio.srcObject=new MediaStream([inputAudio]);monitorBtn.disabled=false;
- if(aud && !/microphone|built.in|macbook|internal mic/i.test(inputAudio.label))void listenLive();
-}
+$('preview').srcObject=stream;await $('preview').play();setupFrames();
+const audioIn=stream.getAudioTracks()[0];
+soundButton.disabled=!audioIn;
+if(audioIn && !/microphone|built.in|macbook|internal mic/i.test(audioIn.label) && (aud||/hdmi|capture|usb video/i.test(audioIn.label)))void playLive();
 $('recordBtn').disabled=false;$('captureNoSignal').disabled=false;await refresh();updateMonitor();lockScreen();
 const st=stream.getVideoTracks()[0]?.getSettings?.()||{};
 status(`Camera đã sẵn sàng (${st.width||'?'}×${st.height||'?'} @ ${Math.round(st.frameRate||0)}fps${stream.getAudioTracks().length?'':', KHÔNG có audio'}). Hãy chụp frame No Signal để bật chế độ tự động.`);
-stream.getVideoTracks()[0]?.addEventListener('ended',()=>{clearInterval(monitoringTimer);if(active)stop();closeFrames();status('Capture card bị ngắt kết nối.')})}catch(e){closeFrames();stream?.getTracks().forEach(t=>t.stop());status('Lỗi mở camera: '+err(e))}finally{$('previewBtn').disabled=active}}
+stream.getVideoTracks()[0]?.addEventListener('ended',()=>{clearInterval(monitoringTimer);if(active)stop();closeFrames();status('Capture card bị ngắt kết nối.')})}catch(e){status('Lỗi mở camera: '+err(e))}}
 
 
 
@@ -971,7 +769,7 @@ function mime(){return ['video/mp4;codecs=avc1.64002A,mp4a.40.2','video/mp4','vi
 
 
 
-function controls(){ $('recordBtn').disabled=active||!processedStream;$('stopBtn').disabled=!active;$('previewBtn').disabled=active;$('refresh').disabled=active;$('camera').disabled=active;$('aiAudioDevice').disabled=active;$('captureNoSignal').disabled=!stream?.active }
+function controls(){ $('recordBtn').disabled=active||!stream;$('stopBtn').disabled=!active;$('previewBtn').disabled=active;$('refresh').disabled=active;$('camera').disabled=active;$('aiAudioDevice').disabled=active;$('captureNoSignal').disabled=!stream?.active }
 
 
 
@@ -1106,7 +904,7 @@ function makeRecorder(){
 
   const current = new MediaRecorder(processedStream, {
     ...(type ? { mimeType: type } : {}),
-    videoBitsPerSecond: 32_000_000,
+    videoBitsPerSecond: (Number($('recordRate').value)||32)*1_000_000,
     audioBitsPerSecond: 192_000
 });
 
@@ -1253,7 +1051,7 @@ function drawCrop(){
   c.putImageData(frame,0,0);
   return true;
 }
-setInterval(()=>{if(running)captureCrop()},33);
+setInterval(captureCrop,33);
 
 
 let running=false,busy=false,epoch=0,controller,requests=0,tokens=0,lastRawEn='',backoff=0,recentHistory=[],sendTimes=[],lastSent=0,speechQueue=[],speaking=false,speechToken=0;
