@@ -21,8 +21,8 @@
 <div class="displayTop"><span class="small">Xem và ghi chung hình · 32 Mbps</span><audio id="monitorAudio"></audio><button id="monitorBtn" type="button" disabled>Bật tiếng xem</button><button id="fgFull" type="button">⛶ Toàn màn hình</button></div>
 <p class="small" id="fgPerf"></p>
 <details class="small"><summary>Cách đọc chỉ số</summary>
-<p>Mục tiêu là 60 lượt vẽ mỗi giây. Khi có hình mới, ứng dụng ưu tiên hiển thị ngay. Khi hình lặp, GPU dự đoán chuyển động từ hai hình gốc gần nhất. Vùng khó đoán có thể giữ nguyên. Khi chuyển cảnh hoặc mất nhịp, ứng dụng bỏ dự đoán để ưu tiên hình gốc.</p>
-<p>Hình mới là ước tính từ thay đổi nội dung. Số dự đoán đếm lượt chạy bộ tạo hình, kể cả khi một phần hoặc toàn bộ hình được giữ nguyên. Số lượt vẽ có thể khác FPS màn hình và FPS file. Đo thời gian từ lúc ứng dụng bắt đầu gửi việc đến lúc nhận thông báo GPU hoàn tất, gồm thời gian chờ của trình duyệt. Không đo được từ tay cầm đến màn hình và không bảo đảm 50 ms.</p>
+<p>WebGPU dùng hai hình gốc liên tiếp để nội suy ở giữa. Khi xử lý đủ 60 lượt mỗi giây, bộ đệm thường thêm khoảng 16,7 ms ở nguồn 30 FPS và 33,3 ms ở 20 FPS. Khi chuyển cảnh hoặc quá tải, ưu tiên hình gốc. Âm thanh giữ nguyên.</p>
+<p>Hình mới là ước tính từ thay đổi nội dung. Số nội suy đếm lượt chạy bộ tạo hình, kể cả khi một phần hoặc toàn bộ hình được giữ nguyên. Số lượt vẽ có thể khác FPS màn hình và FPS file. Đo thời gian từ lúc ứng dụng bắt đầu gửi việc đến lúc nhận thông báo GPU hoàn tất, gồm thời gian chờ của trình duyệt. Không đo được từ tay cầm đến màn hình và không bảo đảm 50 ms.</p>
 <p>Ghi 30 phút ở 32 Mbps cần khoảng 7,25 GB. Chọn HDMI cho cả video và âm thanh. Chỉ dùng WebGPU. Nếu khởi tạo lỗi, ứng dụng dừng và báo nguyên nhân.</p></details></section><div class="panel" style="background:#101c30">
 
 <h2>🖼️ Nhận diện màn hình No Signal</h2>
@@ -448,7 +448,7 @@ async function refresh(){try{showDevices(await navigator.mediaDevices.enumerateD
 
 
 
-// Single causal 1080p pipeline. All temporal decisions run on GPU, without per-frame CPU readback.
+// Two-frame 1080p pipeline. All temporal decisions run on GPU, without per-frame CPU readback.
 async function buildFlow(device, canvas) {
  const D=device, fmt=navigator.gpu.getPreferredCanvasFormat();
  const U=GPUBufferUsage, T=GPUTextureUsage;
@@ -465,7 +465,7 @@ async function buildFlow(device, canvas) {
  const common=`
  struct State {
    slot:u32, initialized:u32, valid:u32, calc:u32,
-   predict:u32, velocityReady:u32, gap:f32, last:f32,
+   interpolate:u32, velocityReady:u32, gap:f32, last:f32,
    phase:f32, changed:u32, realCount:u32, genCount:u32,
    heldCount:u32, cutCount:u32, reserved:f32, lastGap:f32
  }
@@ -554,7 +554,7 @@ async function buildFlow(device, canvas) {
        atomicAdd(&n.peaks,atomicLoad(&localStats.peaks));
     }
  }`),
- // Time in nominal 60 Hz slots. Never wait for another source picture to present a real one.
+ // Time in nominal 60 Hz slots. Interpolate only within an observed pair.
  build('Cadence',{z:'W',p:'P',n:'N'},`
  @compute @workgroup_size(1) fn main(){
     let mean=f32(atomicExchange(&n.sum,0u))/129600.;
@@ -563,7 +563,7 @@ async function buildFlow(device, canvas) {
     let peaks=atomicExchange(&n.peaks,0u);
     let dt=p.clock-z.last;
     if(p.reset>.5){z.initialized=0u;z.valid=0u;z.gap=0.;z.lastGap=0.;}
-    z.changed=0u; z.calc=0u; z.predict=0u;
+    z.changed=0u; z.calc=0u; z.interpolate=0u;
     let unique=mean>.68 || large>650u || hot>45u || peaks>=4u;
     if(p.fresh>.5 && (unique || z.initialized==0u)){
        let cut=mean>49. || (mean>32. && hot>102000u);
@@ -571,19 +571,23 @@ async function buildFlow(device, canvas) {
        if(cut && z.initialized!=0u){z.cutCount++;}
        z.valid=select(0u,1u,ok);
        let gap=clamp(round(dt),1.,3.);
-       // A 24 Hz source carried in 60 Hz alternates two and three slots.
-       z.gap=select(gap,(gap+z.lastGap)*.5,ok && z.lastGap>=1. && abs(gap-z.lastGap)==1.);
-       z.lastGap=select(0.,gap,ok);
+       z.reserved=select(0.,1.,gap==2. && z.gap==3. && ok);
+       z.gap=gap;
        z.slot=1u-z.slot;
        z.last=p.clock; z.initialized=1u; z.velocityReady=0u;
-       z.changed=1u; z.realCount++; return;
+       z.changed=1u; z.realCount++;
     }
-    if(z.valid!=0u && dt>.45 && dt<2.52 && p.allow>.5 && z.gap>=1.5 &&
-       dt<z.gap-.22){
-       z.phase=clamp(dt/z.gap,.15,.82);
-       z.calc=1u-z.velocityReady; z.velocityReady=1u;
-       z.predict=1u;z.genCount++;
-    }else{z.heldCount++;}
+    let elapsed=round(max(0.,p.clock-z.last));
+    let position=elapsed+1.-z.reserved;
+    if(z.valid!=0u && z.gap>1. && p.allow>.5 && position<z.gap){
+       if(position==0.){z.phase=0.;z.interpolate=1u;return;}
+       z.phase=position/z.gap;
+       z.calc=1u-z.velocityReady;z.velocityReady=1u;
+       z.interpolate=1u;z.genCount++;
+    }else{
+       z.valid=0u;
+       if(z.changed==0u && (z.velocityReady==0u || position>z.gap)){z.heldCount++;}
+    }
  }`),
  build('Keep latest',{z:'R',im:image,q:quarter,fa:[full[0]],fb:[full[1]],qa:[small[0]],qb:[small[1]]},start+`
     if(z.changed==0u || id.x>=1920u || id.y>=1080u){return;}
@@ -691,77 +695,53 @@ async function buildFlow(device, canvas) {
    if(z.calc==0u || id.x>=240u || id.y>=135u){return;}
    let xy=vec2i(id.xy);
    var best=textureLoad(field,xy,0);
-   var support=0.;var strongest=0.;
-   var fallback=vec4f(0.);
+   var support=0.;
    var avg=vec2f(0.);
    for(var j=-1;j<=1;j++){
      for(var i=-1;i<=1;i++){
        let v=textureLoad(field,clamp(xy+vec2i(i,j),vec2i(0),vec2i(239,134)),0);
        let a=v.z*(1.-smoothstep(1.,4.,length(v.xy-best.xy)));
        avg+=a*v.xy;support+=a;
-       let w=v.z*min(1.,v.w*30.);
-       if(w>strongest){strongest=w;fallback=v;}
      }
    }
-   if(best.w>.008 && (support<1.3 || best.z<.22) && strongest>.45){
-     best=vec4f(fallback.xy,fallback.z*.76,best.w);
-   }else{
-     best=vec4f(mix(best.xy,avg/max(support,.001),.48),best.z*smoothstep(.65,2.25,support),best.w);
-   }
+   let vel=mix(best.xy,avg/max(support,.001),.72);
+   let reliability=best.z*smoothstep(1.1,3.2,support);
+   best=vec4f(vel,reliability,best.w);
    textureStore(result,xy,best);
  }`),
  build('Present',{z:'R',a:full[0],b:full[1],s:'S',field:motion},`
  fn sampleRGB(t:texture_2d<f32>,x:vec2f)->vec3f{return textureSampleLevel(t,s,x,0.).rgb;}
  fn warp(now:texture_2d<f32>,old:texture_2d<f32>,x:vec2f)->vec3f{
    let real=sampleRGB(now,x);
-   if(z.predict==0u){return real;}
-   let here=textureSampleLevel(field,s,x,0.);
-   var dir=here.xy;
-   var trust=here.z;
-   // Look for leading edges whose future footprint includes this pixel.
-   var score=length(dir)*trust;
-   let anchor=textureLoad(field,vec2i(x*WH/8.),0);
-   if(anchor.z>.62 && length(anchor.xy)>.5 && length(anchor.xy-dir)>1.){
-     dir=anchor.xy;trust=anchor.z;score=length(dir)*trust;
-   }
-   for(var k=0;k<4;k++){
-      let o=select(vec2f(0.,1.),vec2f(1.,0.),k<2)*select(-1.,1.,(k&1)==1);
-      let v=textureLoad(field,clamp(vec2i((x*WH+o*9.)/8.),vec2i(0),vec2i(239,134)),0);
-      let merit=length(v.xy)*v.z;
-      if(merit>score*1.3+.3 && dot(v.xy,o)<-.4*length(v.xy)){
-         dir=v.xy;trust=v.z;score=merit;
+   if(z.interpolate==0u){return real;}
+   let prior=sampleRGB(old,x);
+   let t=z.phase;
+   if(t==0.){return prior;}
+   let nearest=select(prior,real,t>=.5);
+   if(lum(abs(real-prior))<.008){return nearest;}
+   var best=.18;
+   var result=nearest;
+   for(var k=0;k<5;k++){
+      let axis=select(vec2f(0.,1.),vec2f(1.,0.),k<2)*select(-1.,1.,(k&1)==1);
+      let offset=select(axis*8.,vec2f(0.),k==4);
+      let f=textureSampleLevel(field,s,x+offset/WH,0.);
+      if(f.z<.22 || length(f.xy)<.4){continue;}
+      let d=f.xy/WH;
+      let pa=x-t*d;
+      let pb=x+(1.-t)*d;
+      if(!inside(pa)||!inside(pb)){continue;}
+      let a0=sampleRGB(old,pa);
+      let b0=sampleRGB(now,pb);
+      let check=textureSampleLevel(field,s,pb,0.);
+      let disagreement=min(1.,length(check.xy-f.xy)*.15);
+      let err=lum(abs(a0-b0));
+      let cost=err+.035*(1.-f.z)+.03*disagreement+select(.008,0.,k==4);
+      if(cost<best){
+        best=cost;
+        result=mix(a0,b0,t);
       }
    }
-   if(length(dir)<.35 || trust<.18){return real;}
-   let src=x-dir*z.phase/WH;let back=src-dir/WH;
-   if(!inside(src)||!inside(back)){return real;}
-   let targetColor=sampleRGB(now,src);
-   let previous=sampleRGB(old,back);
-   let error=lum(abs(targetColor-previous));
-   let still=abs(real-sampleRGB(old,x));
-   let stationary=lum(still);
-   // A high-contrast, stable pixel (HUD, subtitles or reticle) must not follow a pan.
-   if(stationary<.009){
-      // Avoid pinning a moving object just because it has a uniformly colored interior.
-      let d=dir/max(length(dir),.01);
-      let o=vec2f(-d.y,d.x);
-      var fixedEdge=0.;
-      for(var i=0;i<4;i++){
-        let k=select(d,o,i>=2)*select(-4.,4.,(i&1)==1);
-        let adj=sampleRGB(now,x+k/WH);
-        let was=sampleRGB(old,x+k/WH);
-        if(lum(abs(adj-was))<.024){fixedEdge=max(fixedEdge,lum(abs(adj-real)));}
-      }
-      if(fixedEdge>.095 || (min(real.r,min(real.g,real.b))>.93 && here.w>.02)){return real;}
-   }
-   let stableSrc=lum(abs(targetColor-sampleRGB(old,src)))<.009;
-   if(stableSrc && max(targetColor.r,max(targetColor.g,targetColor.b))>.94 && error>.035){return real;}
-   let local=textureSampleLevel(field,s,src,0.);
-   let agree=1.-smoothstep(1.5,6.,length(local.xy-dir));
-   var weight=smoothstep(.16,.7,trust)*(1.-smoothstep(.055,.22,error));
-   // Protect unchanged overlays and text from background camera movement.
-   if(stationary<.008 && here.w<.012 && local.w<.012 && agree<.3){return real;}
-   return mix(real,targetColor,weight);
+   return mix(result,nearest,smoothstep(.055,.15,best));
  }
  @fragment fn main(@builtin(position) pos:vec4f)->@location(0) vec4f{
     let x=pos.xy/WH;
@@ -898,7 +878,7 @@ async function setupFrames(){
    const total=Math.round((real+gen+held+directDraws)*rate);
    signal.textContent='WebGPU · '+total+' lượt vẽ/s';
    info.textContent=v.videoWidth+'×'+v.videoHeight+' → 1920×1080  ·  '+Math.round(real*rate)+' hình mới/s  ·  '+
-     Math.round(gen*rate)+' dự đoán/s  ·  '+Math.round(held*rate)+' lặp/s'+(directDraws?' · '+Math.round(directDraws*rate)+' lượt ưu tiên nguồn/s khi quá tải':'');
+     Math.round(gen*rate)+' nội suy/s  ·  '+Math.round(held*rate)+' lặp/s'+(directDraws?' · '+Math.round(directDraws*rate)+' lượt ưu tiên nguồn/s khi quá tải':'');
    peak=Math.max(peak,maxWork);
    live.textContent='GPU báo xong sau tối đa '+maxWork.toFixed(1)+' ms trong kỳ · '+peak.toFixed(1)+' ms từ khi mở.'+
      ' Khoảng cách giữa hai lần hoàn tất lên đến '+maxGap.toFixed(1)+' ms trong kỳ.'+
