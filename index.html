@@ -14,7 +14,7 @@
 
 
 
-<div class="panel"><h2>2. Ghi hình</h2><label for="aiAudioDevice">Nguồn âm thanh (chọn HDMI, không chọn microphone)</label><select id="aiAudioDevice"><option value="">Mặc định</option></select><label for="camera">Nguồn video</label><select id="camera"><option value="">Camera mặc định</option></select><div class="grid"><button id="refresh">↻ Tìm thiết bị</button><button id="previewBtn" class="primary">▶ Mở camera</button></div><p><b>Trộn hai hình khi lặp · Blur → Blend → Blur · 1080p60 · Theo nhịp màn hình</b><br>Trộn theo thời gian giữa hai hình, đệm tự động theo nhịp hình. Cảnh chuyển động nhanh có thể có bóng mờ.</p><p>Bitrate video mục tiêu <b>12 Mbps</b> · Khoảng 2,74 GB / 30 phút gồm âm thanh</p><p class="small" id="fgInfo">1920 × 1080 · Giữ tab hiển thị khi ghi để duy trì nhịp hình.</p><div class="screen"><canvas id="fgOut" width="1920" height="1080" style="width:100%;height:100%;min-width:0;min-height:0;object-fit:contain"></canvas><video style="position:absolute;width:1px;height:1px;opacity:0" id="preview" autoplay muted playsinline></video></div><div class="grid"><button id="listen" disabled>Bật tiếng xem</button><button id="expand">⛶ Toàn màn hình</button></div><div class="panel" style="background:#101c30">
+<div class="panel"><h2>2. Ghi hình</h2><label for="aiAudioDevice">Nguồn âm thanh (chọn HDMI, không chọn microphone)</label><select id="aiAudioDevice"><option value="">Mặc định</option></select><label for="camera">Nguồn video</label><select id="camera"><option value="">Camera mặc định</option></select><div class="grid"><button id="refresh">↻ Tìm thiết bị</button><button id="previewBtn" class="primary">▶ Mở camera</button></div><p><b>1080p60 · Trộn hình và làm mờ theo chuyển động</b><br>Giữ nét vùng tĩnh, giảm bóng đôi khi chuyển động nhanh và ngừng trộn khi chuyển cảnh.</p><p>Bitrate video mục tiêu <b>12 Mbps</b> · Khoảng 2,74 GB / 30 phút gồm âm thanh</p><p class="small" id="fgInfo">1920 × 1080 · Giữ tab hiển thị khi ghi để duy trì nhịp hình.</p><div class="screen"><canvas id="fgOut" width="1920" height="1080" style="width:100%;height:100%;min-width:0;min-height:0;object-fit:contain"></canvas><video style="position:absolute;width:1px;height:1px;opacity:0" id="preview" autoplay muted playsinline></video></div><div class="grid"><button id="listen" disabled>Bật tiếng xem</button><button id="expand">⛶ Toàn màn hình</button></div><div class="panel" style="background:#101c30">
 
 <h2>🖼️ Nhận diện màn hình No Signal</h2>
 
@@ -471,22 +471,27 @@ function createOpticalFlow(){
  precision highp float;
  in vec2 uv;
  out vec4 color;
- uniform sampler2D A,B,F;
+ uniform highp sampler2D A,B,F;
  const vec2 px=1./vec2(1920.,1080.);
  `;
  const symmetric=header+`
  float cost(vec2 d,float level){
    float e=0.;
    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+     // The coarse search needs only a cross. Refine using all nine samples.
+     if(level>1. && i*j!=0)continue;
      vec2 q=uv+vec2(i,j)*px*exp2(level);
      vec3 delta=abs(textureLod(A,q-d*px,level).rgb-textureLod(B,q+d*px,level).rgb);
      e+=dot(delta,vec3(.25,.55,.20));
    }
-   return e/9.+length(d)*.00045;
+   return e/(level>1.?5.:9.)+length(d)*.00045;
  }
  void main(){
    vec2 d=vec2(0.);
    float err=1.;
+   if(cost(d,1.)<.006){
+     color=vec4(vec2(128./255.),0.,0.);return;
+   }
    for(int k=3;k>=-1;k--){
      float level=max(1.,float(k)+.5);
      vec2 base=d;
@@ -498,31 +503,56 @@ function createOpticalFlow(){
        if(score<err){err=score;d=candidate;}
      }
    }
-   color=vec4((128.+d*8.)/255.,err,1.);
+   // Only soften along a vector that actually improves the local match.
+   float stillCost=cost(vec2(0.),1.);
+   float gain=(stillCost-err)/max(.02,stillCost);
+   float quality=smoothstep(.08,.56,gain)*(1.-smoothstep(.032,.125,err));
+   color=vec4((128.+d*8.)/255.,err,quality);
  }`;
  const synthesis=header+`
  uniform float phase;
+ float contrast(vec3 d){
+   d=abs(d);
+   return max(d.r,max(d.g,d.b));
+ }
+ // Give little weight to samples across a sharp boundary.
+ vec3 soften(highp sampler2D tex,vec3 center,vec2 stepUV){
+   vec3 sum=center*3.;
+   float norm=3.;
+   for(int i=-2;i<=2;i++){
+     if(i==0)continue;
+     vec3 tap=textureLod(tex,uv+stepUV*float(i),0.).rgb;
+     float w=(3.-abs(float(i)))*(1.-smoothstep(.045,.24,contrast(tap-center)));
+     sum+=tap*w;norm+=w;
+   }
+   return sum/norm;
+ }
  void main(){
    vec3 a=textureLod(A,uv,0.).rgb,b=textureLod(B,uv,0.).rgb;
-   vec3 f=texture(F,uv).rgb;
+   float delta=contrast(a-b);
+   if(delta<.016 || phase<=.001 || phase>=.999){
+     color=vec4(phase<.5?a:b,0.);return;
+   }
+   vec4 f=textureLod(F,uv,0.);
    vec2 vel=(f.xy*255.-128.)*.25;
    float speed=length(vel);
-   if(phase<=0. || phase>=1. || speed<.6 || f.z>.16){
-      color=vec4(mix(a,b,phase),0.);return;
+   float confidence=f.a*smoothstep(.55,2.8,speed);
+   // Compare full-resolution and local averages. High contrast, occlusion or
+   // uncertain fast motion should not produce two equally bright outlines.
+   float areaDelta=contrast(textureLod(A,uv,1.).rgb-textureLod(B,uv,1.).rgb);
+   float risk=smoothstep(.052,.36,max(delta*.82,areaDelta));
+   float fast=smoothstep(4.,17.,speed)*confidence;
+   float suppress=clamp(risk*(.86+.14*fast)+
+      .28*smoothstep(.04,.15,f.b)*smoothstep(.025,.16,delta),0.,1.);
+   float w=mix(phase,smoothstep(.09,.58,phase),suppress);
+   float moving=smoothstep(.016,.10,delta)*smoothstep(.008,.07,areaDelta);
+   float mask=confidence*moving*4.*phase*(1.-phase)*(1.-.88*suppress);
+   float radius=min(2.5,speed*.26)*mask;
+   if(radius>.28){
+      vec2 o=vel*px*(.5*radius/max(.01,speed));
+      a=soften(A,a,o);b=soften(B,b,o);
    }
-   float strength=4.*phase*(1.-phase)*(1.-smoothstep(.04,.16,f.z));
-   vec2 span=normalize(vel)*px*min(10.,speed*.8)*strength;
-   vec3 blurA=4.*a,blurB=4.*b;
-   for(int i=1;i<=3;i++){
-     float w=4.-float(i);
-     vec2 o=span*float(i)/3.;
-     blurA+=w*(textureLod(A,uv-o,0.).rgb+textureLod(A,uv+o,0.).rgb);
-     blurB+=w*(textureLod(B,uv-o,0.).rgb+textureLod(B,uv+o,0.).rgb);
-   }
-   float moving=smoothstep(.012,.09,length(a-b));
-   vec3 softA=mix(a,blurA/16.,moving);
-   vec3 softB=mix(b,blurB/16.,moving);
-   color=vec4(mix(softA,softB,phase),moving);
+   color=vec4(mix(a,b,w),mask);
  }`;
  function program(fs){
    const prog=gl.createProgram();
@@ -555,27 +585,23 @@ function createOpticalFlow(){
  const qualityMatch=program(symmetric),qualityRender=program(synthesis);
  const phase=gl.getUniformLocation(qualityRender,'phase');
  const post=program(header+`
- uniform float phase;
  void main(){
-   vec4 c=texture(A,uv);
-   vec3 f=texture(F,uv).rgb;
-   vec2 d=(f.xy*255.-128.)*.25;
-   float len=length(d);
-   float r=min(5.,len*.4)*4.*phase*(1.-phase)*c.a*(1.-smoothstep(.04,.16,f.z));
-   if(r<.25){color=vec4(c.rgb,1.);return;}
-   vec2 o=d/max(.001,len)*px*r*.5;
-   vec3 v=c.rgb*3.;
-   v+=(texture(A,uv+o).rgb+texture(A,uv-o).rgb)*2.;
-   v+=texture(A,uv+2.*o).rgb+texture(A,uv-2.*o).rgb;
-   color=vec4(v/9.,1.);
+   vec4 c=textureLod(A,uv,0.);
+   if(c.a<.15){color=vec4(c.rgb,1.);return;}
+   vec2 vel=(textureLod(F,uv,0.).xy*255.-128.)*.25;
+   float speed=length(vel);
+   vec2 o=px*vel/max(.01,speed)*min(1.25,speed*.18)*c.a;
+   vec4 l=textureLod(A,uv-o,0.),r=textureLod(A,uv+o,0.);
+   // Never smear static pixels back into the moving region.
+   float wl=l.a*(1.-smoothstep(.06,.23,length(l.rgb-c.rgb)));
+   float wr=r.a*(1.-smoothstep(.06,.23,length(r.rgb-c.rgb)));
+   color=vec4((c.rgb*4.+l.rgb*wl+r.rgb*wr)/(4.+wl+wr),1.);
  }`);
- const postPhase=gl.getUniformLocation(post,'phase');
  const temp=texture(1920,1080,1),pass=gl.createFramebuffer();
  gl.bindFramebuffer(gl.FRAMEBUFFER,pass);
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,temp,0);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Post framebuffer');
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- const fine=texture(240,135,1);
  let dirty=false;
  return {
    push(src){
@@ -585,153 +611,17 @@ function createOpticalFlow(){
      gl.generateMipmap(T);dirty=true;
    },
    interpolate(ctx,t){
+     if(gl.isContextLost())throw Error("WebGL context lost");
      if(dirty){
        dirty=false;bind(0,prev);bind(2,null);
        gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
-       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,fine,0);
        gl.viewport(0,0,240,135);gl.useProgram(qualityMatch);gl.drawArrays(gl.TRIANGLES,0,3);
-       gl.bindFramebuffer(gl.FRAMEBUFFER,null);bind(2,fine);
+       gl.bindFramebuffer(gl.FRAMEBUFFER,null);bind(2,field);
      }
      bind(0,prev);gl.bindFramebuffer(gl.FRAMEBUFFER,pass);gl.viewport(0,0,1920,1080);gl.useProgram(qualityRender);
      gl.uniform1f(phase,t);gl.drawArrays(gl.TRIANGLES,0,3);
      gl.bindFramebuffer(gl.FRAMEBUFFER,null);bind(0,temp);gl.useProgram(post);
-     gl.uniform1f(postPhase,t);gl.drawArrays(gl.TRIANGLES,0,3);
-     if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL');
-     ctx.drawImage(surface,0,0);
-   },
-   dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext()}
- };
-}
-function createRepeatMixer(){
- const surface=document.createElement('canvas');
- surface.width=1920;surface.height=1080;
- const gl=surface.getContext('webgl2',{alpha:false,antialias:false,depth:false});
- if(!gl)throw Error('WebGL 2');
- const vertex=`#version 300 es
- out vec2 uv;
- void main(){
- uv=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
- gl_Position=vec4(uv*2.-1.,0.,1.);
- }`;
- const header=`#version 300 es
- precision highp float;
- in vec2 uv;
- out vec4 color;
- uniform sampler2D A,B,F;
- const vec2 px=1./vec2(1920.,1080.);
- `;
- // Backward block matching anchored in the latest frame, coarse to fine.
- const search=header+`
- float cost(vec2 d,float level){
-   float e=0.;
-   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
-     vec2 q=uv+vec2(i,j)*px*exp2(level);
-     vec3 delta=abs(textureLod(A,q-2.*d*px,level).rgb-textureLod(B,q,level).rgb);
-     e+=dot(delta,vec3(.25,.55,.20));
-   }
-   return e/9.+length(d)*.00045;
- }
- void main(){
-   vec2 d=vec2(0.);
-   float err=1.;
-   for(int k=3;k>=0;k--){
-     float level=max(1.5,float(k)+.5);
-     vec2 base=d;
-     err=cost(base,level);
-     for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
-       if(i==0&&j==0)continue;
-       vec2 candidate=base+vec2(i,j)*exp2(float(k));
-       float score=cost(candidate,level);
-       if(score<err){err=score;d=candidate;}
-     }
-   }
-   color=vec4((128.+d*8.)/255.,err,1.);
- }`;
- const blendShader=header+`
- uniform float currentWeight;
- void main(){
-   color=vec4(mix(textureLod(A,uv,0.).rgb,textureLod(B,uv,0.).rgb,currentWeight),1.);
- }`;
- function program(fs){
-   const prog=gl.createProgram();
-   for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fs]]){
-     const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
-     if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
-     gl.attachShader(prog,sh);gl.deleteShader(sh);
-   }
-   gl.linkProgram(prog);
-   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
-   gl.useProgram(prog);
-   ['A','B','F'].forEach((n,i)=>gl.uniform1i(gl.getUniformLocation(prog,n),i));
-   return prog;
- }
- const match=program(search),render=program(blendShader),T=gl.TEXTURE_2D;
- function texture(w,h,levels){
-   const t=gl.createTexture();gl.bindTexture(T,t);
-   gl.texStorage2D(T,levels,gl.RGBA8,w,h);
-   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,levels>1?gl.LINEAR_MIPMAP_NEAREST:gl.LINEAR);
-   for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(T,key,gl.CLAMP_TO_EDGE);
-   return t;
- }
- const field=texture(240,135,1),fb=gl.createFramebuffer();
- gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
- gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,field,0);
- if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer');
- let prev=texture(1920,1080,5),curr=texture(1920,1080,5);
- gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
- function bind(i,t){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(T,t)}
- const soften=program(header+`
- uniform float pick;
- void main(){
-   vec3 f=texture(F,uv).rgb;
-   vec2 vel=(f.xy*255.-128.)*.25;
-   float speed=length(vel);
-   vec2 delta=vel*px/max(.01,speed)*min(6.,speed*.4)*(1.-smoothstep(.04,.16,f.z))/3.;
-   vec3 acc=vec3(0.);
-   for(int i=-3;i<=3;i++){
-     vec2 at=uv+float(i)*delta;
-     vec3 rgb=pick<.5?textureLod(A,at,0.).rgb:textureLod(B,at,0.).rgb;
-     acc+=rgb*(4.-abs(float(i)));
-   }
-   color=vec4(acc/16.,1.);
- }`);
- const pick=gl.getUniformLocation(soften,'pick');
- const soft=[texture(1920,1080,5),texture(1920,1080,5)];
- const blendedTexture=texture(1920,1080,1);
- const blendFB=gl.createFramebuffer();
- gl.bindFramebuffer(gl.FRAMEBUFFER,blendFB);
- gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,blendedTexture,0);
- if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Blend framebuffer');
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- const amount=gl.getUniformLocation(render,"currentWeight");let dirty=false;
- return {
-   push(src){
-     if(gl.isContextLost())throw Error('GPU');
-     [prev,curr]=[curr,prev];bind(1,curr);
-     gl.texSubImage2D(T,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
-     gl.generateMipmap(T);dirty=true;
-   },
-   blend(ctx,currentWeight){
-     if(dirty){dirty=false;
-     bind(0,prev);bind(2,null);
-     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,field,0);gl.viewport(0,0,240,135);
-     gl.useProgram(match);gl.drawArrays(gl.TRIANGLES,0,3);
-     // Use the raw pair only to orient the two motion blur kernels.
-     gl.viewport(0,0,1920,1080);gl.useProgram(soften);
-     for(let i=0;i<2;i++){
-       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,soft[i],0);
-       bind(2,field);gl.uniform1f(pick,i);gl.drawArrays(gl.TRIANGLES,0,3);
-       bind(3,soft[i]);gl.generateMipmap(T);bind(3,null);
-     }
-     gl.bindFramebuffer(gl.FRAMEBUFFER,null);bind(2,field);
-     }
-     gl.bindFramebuffer(gl.FRAMEBUFFER,blendFB);
-     bind(0,soft[0]);bind(1,soft[1]);bind(2,field);
-     gl.viewport(0,0,1920,1080);gl.useProgram(render);gl.uniform1f(amount,currentWeight);gl.drawArrays(gl.TRIANGLES,0,3);
-     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-     bind(0,blendedTexture);gl.useProgram(soften);gl.uniform1f(pick,0.);
      gl.drawArrays(gl.TRIANGLES,0,3);
-     bind(0,soft[0]);
      if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL');
      ctx.drawImage(surface,0,0);
    },
@@ -739,17 +629,11 @@ function createRepeatMixer(){
  };
 }
 function setupFrames(){
- let repeatMixer=null,lastReal=null,gapMs=0,run=0,blended=0;
- try{repeatMixer=createRepeatMixer()}catch(e){console.warn(e)}
- const blendPool=Array.from({length:6},()=>{const c=document.createElement('canvas');c.width=1920;c.height=1080;return c.getContext('2d',{alpha:false})});
- let slot=0;
-
  let blur=null,pair=null;
  try{blur=createOpticalFlow()}catch(e){console.warn(e)}
  const buffer=document.createElement('canvas');buffer.width=1920;buffer.height=1080;
  const stage=buffer.getContext('2d',{alpha:false});
  function push(frame){
-   if(frame.synthetic){blur.push(frame.src);return}
    stage.drawImage(frame.src,(1920-w)/2,(1080-h)/2,w,h);
    blur.push(buffer);
  }
@@ -768,19 +652,25 @@ function setupFrames(){
  thumb.width=192;thumb.height=108;
  const probe=thumb.getContext('2d',{alpha:false,willReadFrequently:true});
  let signature=null,skipped=0,shown=null,lastRecorder=null;
- function duplicate(src){
+ // Reuse the existing 192x108 readback. Only compare against the last
+ // distinct source image so slow cumulative changes are preserved.
+ function classify(src){
    probe.drawImage(src,0,0,192,108);
    const next=probe.getImageData(0,0,192,108).data;
-   if(signature){
-     let sum=0,hot=0;
-     for(let i=0;i<next.length;i+=4){
-       const d=Math.abs(next[i]-signature[i])+Math.abs(next[i+1]-signature[i+1])+Math.abs(next[i+2]-signature[i+2]);
-       sum+=d;
-       if(d>75 || (d>24 && ++hot>=4) || sum>192*108*.9){signature=next;return false}
-     }
-     return true;
+   const prev=signature;
+   if(!prev){signature=next;return {cut:false,change:0}}
+   let sum=0,hot=0,peak=0,large=0;
+   const pixels=192*108;
+   for(let i=0;i<next.length;i+=4){
+     const d=Math.abs(next[i]-prev[i])+Math.abs(next[i+1]-prev[i+1])+Math.abs(next[i+2]-prev[i+2]);
+     sum+=d;peak=Math.max(peak,d);
+     if(d>24)hot++;
+     if(d>155)large++;
    }
-   signature=next;return false;
+   if(peak<=75&&hot<4&&sum<=pixels*.9)return null;
+   signature=next;
+   const change=sum/(pixels*3);
+   return {cut:change>64&&large>pixels*.58,change};
  }
  let closed=false,reader=null,handle,callback,offset=null,last=-1;
  let start=performance.now(),count=0,mixed=0,received=0;
@@ -807,7 +697,7 @@ function setupFrames(){
    }
    return Math.max(tail.t+1,stamp);
  }
- function clear(){lastReal=null;run=gapMs=0;gaps=[];delay=desired=period;playhead=-Infinity;signature=null;shown=null;pair=null;while(frames.length)frames.shift().src.close?.();offset=null}
+ function clear(){gaps=[];delay=desired=period;playhead=-Infinity;signature=null;shown=null;pair=null;while(frames.length)frames.shift().src.close?.();offset=null}
  function accept(src,pts){
    if(closed){src.close?.();return}
    const now=performance.now();
@@ -816,33 +706,11 @@ function setupFrames(){
    if(frames.length&&t<=frames[frames.length-1].raw){src.close?.();return}
    received++;
    const tail=frames[frames.length-1];
-   const old=signature;
-   const same=duplicate(src);
-   let image=src,synthetic=false;
-   if(same&&tail){
-     skipped++;run++;
-     if(repeatMixer&&gapMs>0&&run<=3&&t-lastReal<=155){
-       try{
-         const dest=blendPool[slot++%blendPool.length];
-         const fraction=[0,.75,.875,.9375][run];
-         repeatMixer.blend(dest,fraction);
-         image=dest.canvas;synthetic=true;blended++;
-       }catch(e){console.warn(e);repeatMixer.dispose();repeatMixer=null}
-     }
-     if(synthetic||!tail.synthetic)src.close?.();
-     if(!synthetic&&!tail.synthetic)return;
-   }else{
-     let difference=0;
-     if(old)for(let i=0;i<old.length;i+=4)difference+=Math.abs(signature[i+1]-old[i+1]);
-     const elapsed=t-lastReal;
-     gapMs=old&&elapsed>=12&&elapsed<82&&difference<46*192*108?elapsed:0;
-     run=0;lastReal=t;
-     if(repeatMixer)try{
-       stage.drawImage(src,(1920-w)/2,(1080-h)/2,w,h);
-       repeatMixer.push(buffer);
-     }catch(e){console.warn(e);repeatMixer.dispose();repeatMixer=null}
-   }
-   frames.push({src:image,t:schedule(t,tail),raw:t,synthetic});
+   const change=classify(src);
+   // A,A,B,B -> keep A and B at their original timestamps. If B is
+   // available, render the in-between time once. Never mix A back after B.
+   if(!change){skipped++;src.close?.();return}
+   frames.push({src,t:schedule(t,tail),raw:t,...change});
    while(frames.length>5)frames.shift().src.close?.();
  }
  function copy(){
@@ -874,7 +742,7 @@ function setupFrames(){
    const [a,b]=frames;
    const needsKey=rec!==lastRecorder;
    lastRecorder=rec;
-   if(b&&target>a.t+.1&&b.raw-a.raw<82 && b.t-a.t<80){
+   if(b&&!b.cut&&target>a.t+.1&&b.raw-a.raw<82 && b.t-a.t<80){
      shown=null;
      const phase=(target-a.t)/(b.t-a.t);
      if(blur)try{
@@ -882,7 +750,10 @@ function setupFrames(){
        blur.interpolate(ctx,phase);
      }catch(e){console.warn(e);blur.dispose();blur=null}
      if(!blur){
-       draw(a.src);ctx.globalAlpha=phase;
+       // Reduced-cost fallback without a GPU. No blur across scene cuts.
+       const u=Math.min(1,Math.max(0,(phase-.09)/.49));
+       const risk=Math.min(.9,Math.max(0,(b.change-5)/45));
+       draw(a.src);ctx.globalAlpha=phase+(u*u*(3-2*u)-phase)*risk;
        try{draw(b.src)}finally{ctx.globalAlpha=1}
      }
      mixed++;count++;
@@ -891,14 +762,14 @@ function setupFrames(){
    }
    if(now-start>=1000){
      const rate=1000/(now-start);
-     info.textContent=v.videoWidth+'×'+v.videoHeight+' · Đệm '+delay.toFixed(1)+' ms · Nhận '+Math.round(received*rate)+' hình/s · Phát hiện '+Math.round(skipped*rate)+' hình trùng/s · Trộn thay thế '+Math.round(blended*rate)+' hình/s · Vẽ '+Math.round(count*rate)+' hình/s · '+(blur?'Motion Blur ':'Blend thường ')+Math.round(mixed*rate)+' hình/s';
-     start=now;received=count=mixed=skipped=blended=0;
+     info.textContent=v.videoWidth+'×'+v.videoHeight+' · Đệm '+delay.toFixed(1)+' ms · Nhận '+Math.round(received*rate)+' hình/s · Phát hiện '+Math.round(skipped*rate)+' hình trùng/s · Vẽ '+Math.round(count*rate)+' hình/s · '+(blur?'Trộn thích ứng WebGL 2 · ':'Trộn dự phòng · ')+Math.round(mixed*rate)+' hình/s';
+     start=now;received=count=mixed=skipped=0;
    }
  }
  closeFrames=()=>{
    closed=true;cancelAnimationFrame(handle);reader?.cancel().catch(()=>{});
    if(callback!=null)v.cancelVideoFrameCallback(callback);
-   repeatMixer?.dispose();blur?.dispose();clear();muteLive();soundButton.disabled=true;track.stop();processedStream=null;info.textContent='';
+   blur?.dispose();clear();muteLive();soundButton.disabled=true;track.stop();processedStream=null;info.textContent='';
  };
  handle=requestAnimationFrame(tick);
 }
